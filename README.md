@@ -74,7 +74,7 @@ Commands (all `notify`-only, print/json-safe):
 | `/live refresh` | forced catalog sync of all enabled channels |
 | `/live status` | per-provider tier, last sync vs `maxStalenessHours`, D7 quota lines |
 | `/live off` | disable all `free-*` providers (persisted in overlay, immediate unregister) |
-| `/live on` | re-enable, re-register, sync |
+| `/live on` | re-enable, re-register, sync (also enables all G2 opt-in providers such as Infron; precondition shown in `/live status`) |
 
 ## Vendors (profiles)
 
@@ -134,6 +134,7 @@ unverified-tier line for OpenCode.
 - `nvidia-nim`: uses B-channel (modelgrep/freellm) only; no direct HTTP to NVIDIA API, since listing has no free flag [86]
 - `infron`: free models detected via `price-zero` signal using `min_prompt_price`/`min_completion_price` flat fields (34 free models); requires `INFRON_API_KEY` + G2 $5 balance precondition [137]
 - `cline`: promoted from `catalog-only` to `register` — syncs via `/live refresh` (cline-free/* section) [141]
+- `/live on`: now enables all G2 opt-in providers (e.g. Infron) automatically; precondition shown in `/live status` [137]
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
 
 ## Tests

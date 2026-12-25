@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-> Agent project map: [`AGENTS.md`](./AGENTS.md) — structure, commands, open items, publish notes.
+> Agent project map: [`AGENTS.md`](./AGENTS.md) — structure and commands.
 
 **Decisions:** D1–D14 (see `AGENTS.md` for decision summaries).
 **Name:** `pi-free-catalog` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.

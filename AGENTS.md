@@ -7,7 +7,7 @@ Extension entry point: `index.ts`. Package name `pi-free-catalog` (D14).
 
 ## Purpose
 
-Registers free-model providers in-memory via `pi.registerProvider()` + `refreshModels()` (never writes `models.json` — D1), refreshes catalogs event-driven (no timers — D8), and exposes `/live refresh|status|off|on` (D12). Ships G0+G1 providers by default; G2 (Infron) is opt-in with a `$5` balance precondition surfaced before first use (D5). Local/self-hosted endpoints are out of scope (D6).
+Registers free-model providers in-memory via `pi.registerProvider()` + `refreshModels()` (never writes `models.json` — D1), refreshes catalogs event-driven (no timers — D8), and exposes `/live refresh|status|off|on` (D12). Ships G0+G1 providers by default; G2 (Infron) is opt-in with a `$5` balance precondition surfaced before first use (D5). Local/self-hosted endpoints are out of scope (D6). No bundled offline snapshot — catalog loads from network on first `/live refresh` (D1 simplified, no startup seed shipped).
 
 ## Structure
 
@@ -23,6 +23,13 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 | `.dev/test/` | `node --test` suites, zero deps — local only, not shipped |
 | `.dev/GLOSSARY.md` | Domain glossary (tracked exception to `.dev/` gitignore) |
 | `.dev/` | Dev workspace — gitignored, not shipped |
+
+## Architecture decisions applied (pre-publish cleanup)
+
+- **Removed bundled snapshot** (`snapshot-2026-12-25.json` deleted): D1 simplified — no offline startup seed; catalog loads from network on first sync. Runtime `catalog-snapshot.json` is still written under the agent dir after every sync (D10).
+- **Removed `.dev/` migration rudiments**: `.dev/decisions.md`, `.dev/STATE.md`, `.dev/adr/`, `.dev/scratch/` deleted. `.dev/` now contains only `GLOSSARY.md` (tracked), `fixtures/`, `test/`.
+- **Doc consistency**: Cline role is `register` everywhere (was `catalog-only`); research path is relative (`researches/Free AI Models/`); `AGENTS.md` ↔ `README.md` cross-linked.
+- **Commit history cleaned**: all commits re-authored as `pi-free-catalog <pi-free-catalog@localhost>`; personal email removed from history.
 
 ## Commands (notify-only)
 

@@ -10,9 +10,9 @@
   "catalog": {
     "adapter": "openai-list",
     "endpoint": "https://api.groq.com/openai/v1/models",
-    "auth": "none",
+    "auth": "bearer",
     "maxStalenessHours": 24,
-    "note": "no pricing fields in /v1/models - live model-id discovery only [79]"
+    "note": "no pricing fields in /v1/models - live model-id discovery only [79]; requires GROQ_API_KEY"
   },
   "freeFilter": {
     "mode": "static-table",

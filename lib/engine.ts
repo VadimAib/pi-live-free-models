@@ -382,6 +382,11 @@ export class Engine {
           (p.extra ??= {})!.tableIds = tHits.map((h) => h.id);
         }
       }
+      if (p.auth === "bearer" && (!opts.authKey || String(opts.authKey).startsWith("$"))) {
+        // no real API key configured — do not hit the endpoint, report empty catalog
+        this.snapshot.channels[profile.id] = { ok: true, models: 0, at };
+        return { ok: true, channel: profile.id, models: 0, at };
+      }
       const res = await httpGet(url, { auth: p.auth === "bearer" ? opts.authKey ?? "" : undefined, signal: opts.signal, throttle: p.rateLimitRpm ? (this.throttle ??= new Throttle(p.rateLimitRpm)) : undefined });
       if (!res.ok) {
         const result: SyncResult = { ok: false, channel: profile.id, models: 0, error: `HTTP ${res.status}`, at };

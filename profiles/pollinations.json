@@ -11,12 +11,11 @@
     "adapter": "openai-list",
     "endpoint": "https://gen.pollinations.ai/v1/models",
     "auth": "bearer",
-    "query": "?free=true&agent=true",
     "maxStalenessHours": 24,
     "extra": { "rateLimitField": "per_user_rpm" }
   },
   "freeFilter": { "mode": "native" },
-  "freeSignals": ["price-zero", "suffix:free"],
+  "freeSignals": ["price-zero", "suffix:free", "paid-only-false"],
   "quotas": [
     { "class": "reset-rolling-24h", "limit": 2000, "unit": "req/24h/account" },
     { "class": "none", "note": "keyed lane: 20 RPM per user [135]" }

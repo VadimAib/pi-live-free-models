@@ -17,6 +17,7 @@ interface OpenAiModel {
   supported_parameters?: string[];
   mayTrainOnYourPrompts?: boolean;
   per_user_rpm?: number;
+  paid_only?: boolean;
   [k: string]: unknown;
 }
 
@@ -40,6 +41,7 @@ function isFreeNative(profile: { freeSignals: string[] }, m: OpenAiModel): boole
     if (s.startsWith("suffix:") && m.id.endsWith(s.slice("suffix:".length))) return true;
   }
   if (signals.includes("isFree") && m.isFree === true) return true;
+  if (signals.includes("paid-only-false") && m.paid_only === false) return true;
   return false;
 }
 

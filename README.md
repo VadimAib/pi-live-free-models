@@ -83,6 +83,32 @@ OpenCode [143] (tier pending C1), Agnes AI trial prices [133], Groq static table
 Cline `recommended-models` catalog-only [141], Infron G2 opt-in $5 [137],
 Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
 
+## API keys
+
+Most providers require an API key set as an environment variable before models can be called
+(the catalog lists models regardless; actual requests fail with 401/403 without a key):
+
+| Provider | Env var | Required? | Notes |
+|---|---|---|---|
+| `free-agnes` | `AGNES_API_KEY` | yes | — |
+| `free-gemini` | `GOOGLE_API_KEY` | yes | Google AI Studio |
+| `free-groq` | `GROQ_API_KEY` | yes | bearer auth |
+| `free-infron` | `INFRON_API_KEY` | yes | G2 opt-in, $5 balance precondition [137] |
+| `free-nim` | `NV_API_KEY` | yes | NVIDIA Developer Program (free, no card) [86] |
+| `free-openrouter` | `OPENROUTER_API_KEY` | yes | — |
+| `free-pollinations` | `POLLINATIONS_API_KEY` | yes | keyed lane; anonymous lane is display-only [135] |
+| `free-kilo` | `KILO_API_KEY` | optional | works key-free with tighter limits |
+| `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143] |
+| `free-cline` | — | — | catalog-only, not callable via API [141] |
+
+Keys are set in Pi agent settings (`~/.pi/agent/settings.json` or project `.pi/settings.json`) or as system environment variables.
+
+### NVIDIA NIM notes
+
+`free-nim` discovers models through the B-channel (modelgrep/freellm), not by calling NVIDIA API directly.
+A 404 like `Function '<id>': Not found for account '<...>'` means the model exists in the third-party
+catalog but is not available for your NVIDIA account — pick another model from the list.
+
 ## Research background
 
 Project research and architectural decisions live in:
@@ -99,6 +125,14 @@ models.dev free list [143]) returned HTTP 429 `FreeUsageLimitError`
 not callable key-free today -> tier flipped G0 -> G1 (data-only change,
 `profiles/opencode.json`, no code) [143]. `/live status` no longer shows the
 unverified-tier line for OpenCode.
+
+## Recent changes
+
+- `groq`: `auth` changed from `"none"` to `"bearer"`; engine skips catalog sync when no bearer key is configured (no more `HTTP 401` on sync)
+- `pollinations`: dropped broken `?free=true&agent=true` query (API returned empty `data`); free models detected via `paid_only: false` with zero pricing
+- `opencode`: adapter now parses `models.dev v2` `data` array (not just `models`)
+- `nvidia-nim`: uses B-channel (modelgrep/freellm) only; no direct HTTP to NVIDIA API, since listing has no free flag [86]
+- `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
 
 ## Tests
 

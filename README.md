@@ -1,4 +1,4 @@
-# pi-free-catalog
+# pi-live-free-models
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
@@ -42,21 +42,21 @@ pi -e ./index.ts
 
 ## Install as a Pi package
 
-`pi-free-catalog` is a plain directory with a `pi` manifest (`"pi": { "extensions": ["./index.ts"] }`) and **zero runtime dependencies** (D11) — only `node:*` + Pi's host APIs [98]. Install and manage it like any Pi package:
+`pi-live-free-models` is a plain directory with a `pi` manifest (`"pi": { "extensions": ["./index.ts"] }`) and **zero runtime dependencies** (D11) — only `node:*` + Pi's host APIs [98]. Install and manage it like any Pi package:
 
 ```bash
 # one-off try without installing (cached under ~/.pi/agent/tmp/extensions/) [98]
 pi -e ./index.ts
 
 # install from a local path (personal declaration in ~/.pi/agent/settings.json) [98]
-pi install ./pi-free-catalog
+pi install ./pi-live-free-models
 
 # from git (pinned ref, reconciled by `pi update --extensions`) [98]
 # The default branch is `main`; `master` does not exist and must not be created.
-pi install git:github.com/<you>/pi-free-catalog@v1.0.0
+pi install git:github.com/<you>/pi-live-free-models@v1.0.0
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-free-catalog@1.0.0
+pi install npm:pi-live-free-models@1.0.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package

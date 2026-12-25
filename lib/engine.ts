@@ -59,9 +59,18 @@ const quotaPath = () => join(stateDir(), "quota-state.json");
 
 // ---------------------------------------------------------------- state I/O (D10: atomic tmp+rename, schemaVersion)
 
+let _writeSeq = 0;
+/** D10: atomic tmp+rename with a unique tmp name.
+ * syncAll persists the snapshot for every profile in parallel
+ * (Promise.allSettled over syncOne), and every saveSnapshot used to target
+ * the SAME tmp file `${path}.tmp-${process.pid}`. The first rename
+ * consumed the tmp file, so every concurrent rename after it hit
+ * ENOENT — exactly the pollinations FAIL in the user's log. A pid +
+ * timestamp + monotonic counter makes the tmp name unique per write.
+ */
 async function atomicWriteJson(path: string, data: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
-  const tmp = `${path}.tmp-${process.pid}`;
+  const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${_writeSeq++}`;
   await writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
   await rename(tmp, path);
 }
@@ -394,6 +403,15 @@ export class Engine {
       const adapter = adapters[p.adapter];
       const hits = adapter ? adapter({ profile, raw: res.body }) : [];
       const entries = hits.map((h) => toProviderModel(h, profile));
+      // Dedupe by model id so a duplicated entry in the vendor list can never
+      // inflate the served catalog (defensive; adapter is expected to be clean).
+      const seen = new Set<string>();
+      const deduped: ProviderModelEntry[] = [];
+      for (const e of entries) {
+        if (seen.has(e.id)) continue;
+        seen.add(e.id);
+        deduped.push(e);
+      }
       // trial-drift (D7 [133]): a previously $0 model that is no longer $0
       const prevEntries = this.snapshot.providers[profile.providerId] ?? [];
       for (const e of entries) {
@@ -402,8 +420,8 @@ export class Engine {
           e.flags = { ...e.flags, trialDrifted: true };
         }
       }
-      this.snapshot.providers[profile.providerId] = entries;
-      this.snapshot.channels[profile.id] = { ok: true, models: entries.length, at };
+      this.snapshot.providers[profile.providerId] = deduped;
+      this.snapshot.channels[profile.id] = { ok: true, models: deduped.length, at };
       this.quota.lastSync[profile.id] = at;
       if (profile.quotas.some((q) => q.class === "trial-drift")) {
         // D7: Agnes trial recheck on every catalog sync [133] — adapter sets flags.trialPrice
@@ -411,7 +429,7 @@ export class Engine {
         this.quota.trialDrift[profile.providerId] = { drifted, checkedAt: at, expected: {}, actual: {} };
       }
       this.snapshot.fetchedAt = at;
-      const result: SyncResult = { ok: true, channel: profile.id, models: entries.length, at };
+      const result: SyncResult = { ok: true, channel: profile.id, models: deduped.length, at };
       opts.appendAudit?.({ kind: "sync", ...result });
       return result;
     } catch (err) {

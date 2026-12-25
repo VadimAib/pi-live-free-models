@@ -295,6 +295,15 @@ export default async function (pi: ExtensionAPI) {
         case "on": {
           const notify = ctx.ui.notify.bind(ctx.ui);
           overlay.enabled = true;
+          // D5: enable all G2 opt-in providers when turning on;
+          // the $5 balance precondition is surfaced in /live status [137]
+          for (const p of profiles) {
+            if (p.optIn) {
+              overlay.providers ??= {};
+              overlay.providers[p.id] ??= {};
+              overlay.providers[p.id].enabled = true;
+            }
+          }
           await saveOverlay(overlay);
           registerAll();
           await syncStale(ctx.signal);

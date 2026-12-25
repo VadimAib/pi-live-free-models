@@ -141,16 +141,22 @@ export default async function (pi: ExtensionAPI) {
     if (!p.catalog || p.catalog.endpoint === null) {
       return { ok: true, channel: p.id, models: 0, at: new Date().toISOString() };
     }
-    const r = await engine.sync(
-      p,
-      p.catalog.auth === "bearer"
-        ? { authKey: apiKeyFor(p), signal, appendAudit: audit }
-        : { signal, appendAudit: audit },
-    );
-    // commit(): persist snapshot + quota after every per-profile sync
-    await saveSnapshot(engine.snapshotForWrite());
-    await saveQuotaState(engine.quota);
-    return r;
+    try {
+      const r = await engine.sync(
+        p,
+        p.catalog.auth === "bearer"
+          ? { authKey: apiKeyFor(p), signal, appendAudit: audit }
+          : { signal, appendAudit: audit },
+      );
+      // commit(): persist snapshot + quota after every per-profile sync
+      await saveSnapshot(engine.snapshotForWrite());
+      await saveQuotaState(engine.quota);
+      return r;
+    } catch (err) {
+      const result: SyncResult = { ok: false, channel: p.id, models: 0, error: String(err), at: new Date().toISOString() };
+      audit?.({ kind: "sync-fail", ...result });
+      return result;
+    }
   };
 
   const syncStale = async (signal?: AbortSignal) => {

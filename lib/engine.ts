@@ -378,7 +378,7 @@ export class Engine {
         const tableAdapter = adapters[profile.freeFilter.tableAdapter ?? "static-table"];
         if (tableAdapter) {
           const t = await httpGet(profile.freeFilter.endpoint, { signal: opts.signal });
-          const tHits = t.ok ? tableAdapter(profile, t.body) : [];
+          const tHits = t.ok ? tableAdapter({ profile, raw: t.body }) : [];
           (p.extra ??= {})!.tableIds = tHits.map((h) => h.id);
         }
       }
@@ -390,7 +390,7 @@ export class Engine {
         return result;
       }
       const adapter = adapters[p.adapter];
-      const hits = adapter ? adapter(profile, res.body) : [];
+      const hits = adapter ? adapter({ profile, raw: res.body }) : [];
       const entries = hits.map((h) => toProviderModel(h, profile));
       // trial-drift (D7 [133]): a previously $0 model that is no longer $0
       const prevEntries = this.snapshot.providers[profile.providerId] ?? [];

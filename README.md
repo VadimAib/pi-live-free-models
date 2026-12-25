@@ -76,8 +76,11 @@ Commands (all `notify`-only, print/json-safe):
 | `/live status` | per-provider tier, last sync vs `maxStalenessHours`, D7 quota lines |
 | `/live off` | disable all `free-*` providers (persisted in overlay, immediate unregister) |
 | `/live on` | re-enable, re-register, sync (also enables all G2 opt-in providers such as Infron; precondition shown in `/live status`) |
+| `/live images on|off|status` | reveal/hide image/video-generation-only models (hidden by default; persisted in overlay) |
 
 **Default state:** all `free-*` providers are **enabled by default** after installation — free models appear in `/model` right away, no `/live on` required. `/live off` persists `enabled: false` in the overlay, so the next start respects it until you run `/live on`.
+
+Image/video-generation-only models (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling and similar) are **hidden from `/model` by default** — Pi is used for text generation, not image/video. Run `/live images on` to reveal them, `/live images off` to hide again, `/live images status` to see how many are hidden.
 
 ## Vendors (profiles)
 
@@ -132,9 +135,11 @@ unverified-tier line for OpenCode.
 - `infron`: free models detected via `price-zero` signal using `min_prompt_price`/`min_completion_price` flat fields (34 free models); requires `INFRON_API_KEY` + G2 $5 balance precondition [137]
 - `cline`: register — syncs via `/live refresh` (cline-free/* section) [141]
 - `/live on`: now enables all G2 opt-in providers (e.g. Infron) automatically; precondition shown in `/live status` [137]
+- `images` subcommand added to `/live` (D15): image/video-generation-only models hidden by default via `overlay.showImageVideoModels`; `/live images on|off|status` toggles and persists it
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
 - **E2E on real Pi session:** verified — `/live refresh` returns 9/9 channels ok (`opencode ok 10 free`), `/model` surfaces `free-opencode` models, `/live status` shows tier + quota lines. Publish blocker cleared.
 
 ## Known limitations
 
 - The `modelsdev-v2` adapter marks a model free only when both `cost.text.input.price === 0` AND `cost.text.output.price === 0`, plus a `freeByName` flag when `"-free"` appears in id or name. Even so, some providers may bill from your balance at request time (e.g. OpenCode returns HTTP 429 `FreeUsageLimitError` when the free tier is exhausted, or HTTP 402 "billed from your balance" for certain models marked free in the listing). The extension trusts the provider's catalog data for listing purposes; if a call fails with 402/429, switch to another model from the `free-*` catalog or top up the provider balance. There is no universal client-side way to distinguish "truly free" from "free in catalog only" without actually calling the model.
+- Image/video hiding (D15) is heuristic: it trusts the adapter-reported `output` modality when present, otherwise falls back to matching model id against known generation families (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling, ...). A multimodal model that both chats and generates images is kept (text input present). If a model is misclassified, use `/live images on` to reveal it.

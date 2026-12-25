@@ -101,6 +101,8 @@ export interface FreeModelHit {
   id: string;
   name?: string;
   input?: string[];
+  /** output modalities, e.g. ["text"] | ["image"] | ["video"] | ["text","image"] */
+  output?: string[];
   contextWindow?: number;
   maxTokens?: number;
   reasoning?: boolean;
@@ -138,6 +140,8 @@ export interface CatalogSnapshot {
 export interface Overlay {
   schemaVersion: number;
   enabled: boolean;
+  /** D15: reveal image/video-generation-only models in /model (default false) */
+  showImageVideoModels?: boolean;
   providers?: Record<
     string,
     {
@@ -159,7 +163,7 @@ export interface QuotaState {
 
 export const SCHEMA_VERSION = 1;
 
-export const DEFAULT_OVERLAY: Overlay = { schemaVersion: 1, enabled: true };
+export const DEFAULT_OVERLAY: Overlay = { schemaVersion: 1, enabled: true, showImageVideoModels: false };
 
 export const DEFAULT_QUOTA_STATE: QuotaState = {
   schemaVersion: 1,

@@ -2,6 +2,14 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.1.0] — Unreleased
+
+### Added
+- `/live images on|off|status` command (D15): image/video-generation-only models hidden from `/model` by default via `overlay.showImageVideoModels`, persisted in `overlay.json`; detection trusts adapter-reported `output` modality, falls back to model-id hints (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling, …)
+- `FreeModelHit.output` field and `ProviderModelEntry.flags.output` to carry output modality from adapters
+- `isImageVideoOnly()` helper in `lib/engine.ts` for generation-only model detection
+- `/live status` shows `[N image/video hidden]` per provider when models are hidden
+
 ## [1.0.1] — 2026-12-26
 
 ### Released

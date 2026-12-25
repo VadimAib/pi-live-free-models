@@ -244,6 +244,7 @@ export function toProviderModel(h: {
   id: string;
   name?: string;
   input?: string[];
+  output?: string[];
   contextWindow?: number;
   maxTokens?: number;
   reasoning?: boolean;
@@ -253,6 +254,8 @@ export function toProviderModel(h: {
   // all zero for free models. Unknowns get conservative defaults:
   // 128k context / 8k output — the pi-free convention [110] is NOT copied (D11);
   // these are our own seed defaults, replaced by live catalog fields when present.
+  const flags: Record<string, unknown> = { ...(h.flags ?? {}) };
+  if (h.output) flags.output = h.output;
   return {
     id: h.id,
     name: h.name ?? h.id,
@@ -261,8 +264,22 @@ export function toProviderModel(h: {
     contextWindow: h.contextWindow ?? 128_000,
     maxTokens: h.maxTokens ?? 8_192,
     reasoning: h.reasoning ?? false,
-    flags: h.flags,
+    flags,
   };
+}
+
+/** D15: image/video-generation-only model families (id-based fallback hint). */
+const IMAGE_VIDEO_ID_HINTS = /dall.e|midjourney|stable.?diffusion|flux|imagen|ideogram|recraft|sora|runway|pika|luma|kling|hailuo|veo|gen-?[12]|text.to.image|text.to.video|t2i|t2v|image.gen|video.gen/;
+
+/** D15: true when the entry is solely an image/video generator (no text chat). */
+export function isImageVideoOnly(entry: ProviderModelEntry): boolean {
+  const flags = entry.flags ?? {};
+  const output = flags.output as string[] | undefined;
+  const input = entry.input ?? ["text"];
+  const genOutput = Array.isArray(output) && output.some((m) => m === "image" || m === "video");
+  if (genOutput && !input.includes("text")) return true;
+  // id-based fallback for catalogs that do not report output modality
+  return IMAGE_VIDEO_ID_HINTS.test(entry.id.toLowerCase());
 }
 
 // ---------------------------------------------------------------- sync (D8 section 4.1, 4.2)
@@ -349,9 +366,13 @@ export class Engine {
     return true;
   }
 
-  /** D1: what refreshModels serves — in-memory cache, NO network. */
+  /** D1: what refreshModels serves — in-memory cache, NO network.
+   *  Image/video-generation-only models are filtered out unless the overlay
+   *  opts into showing them (D15). The full list stays in the snapshot. */
   modelsFor(providerId: string): ProviderModelEntry[] {
-    return this.snapshot.providers[providerId] ?? [];
+    const all = this.snapshot.providers[providerId] ?? [];
+    if (this.overlay.showImageVideoModels) return all;
+    return all.filter((e) => !isImageVideoOnly(e));
   }
 
   /** expose the mutable snapshot for persistence (D10 atomic write) */
@@ -475,6 +496,11 @@ export class Engine {
       const stale = this.channelStale(p) ? " STALE" : "";
       const n = p.role === "catalog-only" ? "n/a" : String(ch?.models ?? 0);
       let line = `${p.providerId}: tiers=${p.tiers.join("+")} models=${n} last=${age}${stale} ${p.source}`;
+      if (!this.overlay.showImageVideoModels) {
+        const all = this.snapshot.providers[p.providerId] ?? [];
+        const hidden = all.filter((e) => isImageVideoOnly(e)).length;
+        if (hidden > 0) line += ` [${hidden} image/video hidden]`;
+      }
       if (p.c1Pending) line += " [C1 pending: tier unverified]";
       lines.push(line);
       // D7: preconditions always shown (integrity, not cosmetic)

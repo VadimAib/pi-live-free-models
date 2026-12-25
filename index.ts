@@ -23,6 +23,7 @@ import {
   saveQuotaState,
   saveSnapshot,
   syncBChannel,
+  isImageVideoOnly,
   type SyncResult,
 } from "./lib/engine";
 import type { Overlay, Profile, ProviderModelEntry } from "./lib/types.ts";
@@ -267,14 +268,26 @@ export default async function (pi: ExtensionAPI) {
 
   pi.registerCommand("live", {
     description: "pi-live-free-models: /live refresh|status|off|on (D12)",
-    getArgumentCompletions: (prefix: string) =>
-      ["refresh", "status", "off", "on"].filter((a) => a.startsWith(prefix ?? "")).map((v) => ({ value: v, label: v })),
+    getArgumentCompletions: (prefix: string) => {
+      const parts = (prefix ?? "").trim().split(/\s+/).filter(Boolean);
+      const top = ["refresh", "status", "off", "on", "images"];
+      if (parts.length === 0) return top.map((v) => ({ value: v, label: v }));
+      if (parts.length === 1)
+        return top
+          .filter((a) => a.startsWith(parts[0]!))
+          .map((v) => ({ value: v, label: v }));
+      if (parts[0] === "images")
+        return ["on", "off", "status"]
+          .filter((a) => a.startsWith(parts[1] ?? ""))
+          .map((v) => ({ value: v, label: v }));
+      return [];
+    },
     handler: async (args, ctx) => {
       const sub = (args ?? "").trim().toLowerCase();
       switch (sub) {
         case "":
         case "help":
-          ctx.ui.notify("usage: /live refresh|status|off|on", "info");
+          ctx.ui.notify("usage: /live refresh|status|off|on|images", "info");
           return;
         case "refresh": {
           const notify = ctx.ui.notify.bind(ctx.ui);
@@ -320,8 +333,46 @@ export default async function (pi: ExtensionAPI) {
           notify(`pi-live-free-models: ON - ${registered.length} providers registered + sync done`, "info");
           return;
         }
+        case "images": {
+          const notify = ctx.ui.notify.bind(ctx.ui);
+          const sub = (args ?? "").replace(/^images\s*/i, "").trim().toLowerCase();
+          switch (sub) {
+            case "on":
+            case "show":
+              overlay.showImageVideoModels = true;
+              await saveOverlay(overlay);
+              notify(
+                "pi-live-free-models: image/video models revealed — they now appear in /model (persisted in overlay)",
+                "info",
+              );
+              return;
+            case "off":
+            case "hide":
+              overlay.showImageVideoModels = false;
+              await saveOverlay(overlay);
+              notify(
+                "pi-live-free-models: image/video models hidden from /model by default (persisted in overlay)",
+                "info",
+              );
+              return;
+            case "status":
+            case "": {
+              const providers = engine.snapshotForWrite().providers;
+              const all = Object.values(providers).flat();
+              const hidden = all.filter((e) => isImageVideoOnly(e)).length;
+              notify(
+                `pi-live-free-models: image/video models ${overlay.showImageVideoModels ? "revealed" : "hidden"} by default; ${hidden} generation-only models hidden / ${all.length} total`,
+                "info",
+              );
+              return;
+            }
+            default:
+              ctx.ui.notify(`pi-live-free-models: usage: /live images on|off|status`, "error");
+          }
+          return;
+        }
         default:
-          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on`, "error");
+          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on|images`, "error");
       }
     },
   });

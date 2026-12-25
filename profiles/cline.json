@@ -2,7 +2,7 @@
   "id": "cline",
   "providerId": "free-cline",
   "name": "Cline",
-  "role": "catalog-only",
+  "role": "register",
   "tiers": ["G1"],
   "catalog": {
     "adapter": "cline-sections",

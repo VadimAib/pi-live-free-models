@@ -1,0 +1,29 @@
+{
+  "id": "openrouter",
+  "providerId": "free-openrouter",
+  "name": "OpenRouter",
+  "role": "register",
+  "tiers": ["G1"],
+  "api": "openai-completions",
+  "baseUrl": "https://openrouter.ai/api/v1",
+  "credential": { "env": "OPENROUTER_API_KEY", "authJson": "openrouter", "optional": false },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://openrouter.ai/api/v1/models",
+    "auth": "none",
+    "query": "?limit=1000",
+    "maxStalenessHours": 4
+  },
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero", "suffix:free", "sentinel-exclude:-1"],
+  "quotas": [
+    {
+      "class": "live-counter",
+      "endpoint": "https://openrouter.ai/api/v1/key",
+      "auth": "bearer",
+      "fields": ["free_model_daily_requests"],
+      "observed": { "limit": 1000, "unit": "req/day (UTC)", "source": "[134]" }
+    }
+  ],
+  "source": "[85][134]"
+}

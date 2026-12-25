@@ -1,0 +1,32 @@
+{
+  "id": "agnes",
+  "providerId": "free-agnes",
+  "name": "Agnes AI",
+  "role": "register",
+  "tiers": ["G1"],
+  "api": "openai-completions",
+  "baseUrl": "https://apihub.agnes-ai.com/v1",
+  "credential": { "env": "AGNES_API_KEY", "authJson": "agnes", "optional": false },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://apihub.agnes-ai.com/v1/models",
+    "auth": "bearer",
+    "maxStalenessHours": 4
+  },
+  "freeFilter": {
+    "mode": "static-table",
+    "endpoint": "https://wiki.agnes-ai.com/en/docs/pricing",
+    "tableAdapter": "static-table",
+    "tableColumns": ["model", "list", "angel-user-trial"],
+    "freeColumn": "angel-user-trial"
+  },
+  "freeSignals": ["external-static-table"],
+  "quotas": [{ "class": "trial-drift", "recheck": "on-every-sync" }],
+  "preconditions": [
+    {
+      "type": "note",
+      "display": "Agent Plan usage bills at LIST price, not trial (default plan only) [C3]"
+    }
+  ],
+  "source": "[133] + C3 (wiki pricing page is the table source)"
+}

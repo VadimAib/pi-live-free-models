@@ -1,0 +1,10 @@
+{
+  "data": [
+    {
+      "id": "nvidia/nemotron-nano-vl-v7b",
+      "name": "Nemotron Nano VL",
+      "context_length": 131072,
+      "max_completion_tokens": 4096
+    }
+  ]
+}

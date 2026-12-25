@@ -1,0 +1,31 @@
+{
+  "id": "infron",
+  "providerId": "free-infron",
+  "name": "Infron",
+  "role": "register",
+  "tiers": ["G2"],
+  "optIn": true,
+  "api": "openai-completions",
+  "baseUrl": "https://llm.onerouter.pro/v1",
+  "credential": { "env": "INFRON_API_KEY", "authJson": "infron", "optional": false },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://llm.onerouter.pro/v1/models",
+    "auth": "bearer",
+    "maxStalenessHours": 24
+  },
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["suffix:free"],
+  "quotas": [
+    { "class": "reset-daily", "limit": 1000, "unit": "req/day/team", "resetUtc": "00:00" }
+  ],
+  "preconditions": [
+    {
+      "type": "g2-balance",
+      "minBalanceUsd": 5,
+      "consumed": false,
+      "display": "Infron: G2 opt-in - >= $5 balance required (not consumed) [137]"
+    }
+  ],
+  "source": "[137]"
+}

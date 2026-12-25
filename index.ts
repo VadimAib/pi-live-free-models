@@ -1,0 +1,286 @@
+// pi-free-catalog — extension entry point (spec-v0; decisions D1-D14).
+//
+// D1  : in-memory registerProvider + refreshModels, no models.json writes
+// D8  : event-driven only (no timers); refreshModels serves the cache
+// D10 : state under <agent-dir>/extensions/pi-free-catalog/
+// D12 : /live refresh|status|off|on, notify-only, print/json-safe
+// D14 : package name pi-free-catalog
+//
+// Zero runtime dependencies (D11): node:* + host APIs only.
+
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+import {
+  B_CHANNEL_VENDOR_MAP,
+  Engine,
+  loadOverlay,
+  loadQuotaState,
+  loadSnapshot,
+  pkgDir,
+  saveOverlay,
+  saveQuotaState,
+  saveSnapshot,
+  syncBChannel,
+  type SyncResult,
+} from "./lib/engine";
+import type { Overlay, Profile, ProviderModelEntry } from "./lib/types.ts";
+import { SCHEMA_VERSION } from "./lib/types.ts";
+import openaiList from "./adapters/openai-list.ts";
+import modelsDevV2 from "./adapters/modelsdev-v2.ts";
+import staticTable from "./adapters/static-table.ts";
+import clineSections from "./adapters/cline-sections.ts";
+import { mergeObservation, observe429 } from "./adapters/429-observer.ts";
+
+const AUDIT_TYPE = "free-models-sync"; // D10 session audit customType
+const NS = "free-"; // registered provider prefix (never a builtin id [97])
+
+// ------------------------------------------------------------- profile load
+
+async function loadProfiles(): Promise<Profile[]> {
+  const dir = join(pkgDir(), "profiles");
+  const names = await readdir(dir, { withFileTypes: true });
+  const out: Profile[] = [];
+  for (const ent of names) {
+    if (!ent.isFile() || !ent.name.endsWith(".json")) continue;
+    try {
+      const text = await readFile(join(dir, ent.name), "utf8");
+      out.push(JSON.parse(text) as Profile);
+    } catch (err) {
+      // a broken profile must not kill the extension (D1: never block startup)
+      console.error(`pi-free-catalog: bad profile ${ent.name}: ${String(err)}`);
+    }
+  }
+  return out;
+}
+
+// ------------------------------------------------------------- key detection
+
+/** C4/D5: set apiKey explicitly at detection time (env first); G0 lanes
+ * register WITHOUT apiKey and rely on the credential channel. */
+function apiKeyFor(p: Profile): string | undefined {
+  const env = p.credential?.env;
+  if (!env) return undefined;
+  const found = process.env[env];
+  if (found) return found;
+  if (p.credential?.optional) return undefined; // G0 anonymous lane [140][143]
+  // documented env interpolation, resolved by Pi at request time
+  return `$${env}`;
+}
+
+// ------------------------------------------------------------- the factory
+
+export default async function (pi: ExtensionAPI) {
+  const profiles = await loadProfiles();
+  const adapters = {
+    "openai-list": openaiList,
+    "modelsdev-v2": modelsDevV2,
+    "static-table": staticTable,
+    "cline-sections": clineSections,
+  };
+  const overlay = await loadOverlay();
+  const snapshot = await loadSnapshot();
+  const quota = await loadQuotaState();
+  const engine = new Engine(profiles, snapshot, overlay, adapters);
+  engine.quota = quota;
+
+  const audit = (data: unknown) => {
+    try {
+      pi.appendEntry(AUDIT_TYPE, data);
+    } catch {
+      /* audit is best-effort (D10) */
+    }
+  };
+  const isOn = () => overlay.enabled;
+  const isEnabled = (p: Profile) =>
+    isOn() &&
+    (overlay.providers?.[p.id]?.enabled !== false) &&
+    (p.optIn ? overlay.providers?.[p.id]?.enabled === true : true); // G2 opt-in (D5)
+
+  // ------------------------------------------------- D1: register providers
+
+  const registered: string[] = [];
+  const registerAll = () => {
+    for (const p of profiles) {
+      if (p.role !== "register" || !isEnabled(p)) continue;
+      pi.registerProvider(p.providerId, {
+        name: p.name,
+        baseUrl: p.baseUrl,
+        api: p.api,
+        apiKey: apiKeyFor(p),
+        // D8: refreshModels serves the in-memory cache - cheap, NO network.
+        // Returned list REPLACES the provider's models (replacement
+        // semantics [116]); staleness is bounded by maxStalenessHours.
+        async refreshModels(_ctx: unknown): Promise<ProviderModelEntry[]> {
+          return engine.modelsFor(p.providerId);
+        },
+      });
+      registered.push(p.providerId);
+    }
+  };
+  const unregisterAll = () => {
+    for (const name of registered.splice(0)) pi.unregisterProvider(name);
+  };
+  registerAll();
+
+  // ------------------------------------------------- D8: sync machinery
+
+  const syncOne = async (p: Profile, signal?: AbortSignal): Promise<SyncResult> => {
+    const r = await engine.sync(
+      p,
+      p.catalog.auth === "bearer"
+        ? { authKey: apiKeyFor(p), signal, appendAudit: audit }
+        : { signal, appendAudit: audit },
+    );
+    await saveQuotaState(engine.quota);
+    return r;
+  };
+
+  const syncStale = async (signal?: AbortSignal) => {
+    const results: SyncResult[] = [];
+    for (const p of profiles) {
+      if (!isEnabled(p)) continue;
+      if (p.catalog.endpoint === null) continue; // b-channel driven (gemini [89])
+      if (engine.channelStale(p)) results.push(await syncOne(p, signal));
+    }
+    return results;
+  };
+
+  const syncAll = async (signal?: AbortSignal) => {
+    const forced = (await Promise.allSettled(
+      profiles
+        .filter((p) => isEnabled(p) && p.catalog.endpoint !== null)
+        .map((p) => syncOne(p, signal)),
+    )) as PromiseFulfilledResult<SyncResult>[];
+    // B channel (D4): modelgrep -> freellm -> freellms mutual fallbacks [80][81][82]
+    try {
+      const b = await syncBChannel(signal);
+      for (const [vendor, entries] of Object.entries(b.providers)) {
+        const target = B_CHANNEL_VENDOR_MAP[vendor.toLowerCase()];
+        if (target) engine.mergeExternal(target, entries, b.channels["modelgrep"]?.at ?? new Date().toISOString());
+      }
+      engine.mergeBChannelChannels(b.channels);
+      await saveSnapshot(engine.snapshotForWrite());
+    } catch (err) {
+      console.error(`pi-free-catalog: b-channel failed: ${String(err)}`);
+    }
+    return forced.filter((r) => r.status === "fulfilled").map((r) => r.value);
+  };
+
+  // ------------------------------------------------- D8: event triggers
+
+  pi.on("session_start", async (_event, ctx) => {
+    // Offline-safe boot (D1): catalog already served from the snapshot.
+    // Kick the sync without blocking anything; notify on completion.
+    // ctx goes stale after the first await (Pi rule) -> capture ui up front.
+    const notify = ctx.ui.notify.bind(ctx.ui);
+    void syncStale(ctx.signal).then(async (results) => {
+      await saveQuotaState(engine.quota);
+      const ok = results.filter((r) => r.ok).length;
+      notify(`pi-free-catalog: background sync ${ok}/${results.length || 0} channels ok`, "info");
+    });
+  });
+
+  pi.on("model_select", async (event, ctx) => {
+    const provider = (event as { model?: { provider?: string } }).model?.provider;
+    if (!provider?.startsWith(NS)) return;
+    const p = profiles.find((x) => x.providerId === provider);
+    if (p && engine.channelStale(p)) void syncStale(ctx.signal); // opportunistic, never blocks
+  });
+
+  pi.on("before_provider_request", (_event, ctx) => {
+    const provider = ctx.model?.provider;
+    if (!provider?.startsWith(NS)) return;
+    const p = profiles.find((x) => x.providerId === provider);
+    // D8: staleness at call time -> background sync; the call proceeds.
+    if (p && engine.channelStale(p)) void syncStale(ctx.signal);
+  });
+
+  pi.on("agent_settled", async (_event) => {
+    // idle sweep: retry failed/stale channels outside cooldown (D8)
+    if (!isOn()) return;
+    void syncStale();
+  });
+
+  // D7 empirical-429 observer + response-headers display class [136][142]
+  pi.on("after_provider_response", async (event) => {
+    const ev = event as { provider?: string; status?: number; headers?: Record<string, string> };
+    if (typeof ev.status !== "number" || !ev.provider?.startsWith(NS)) return;
+    const p = profiles.find((x) => x.providerId === ev.provider);
+    if (!p) return;
+    const h: Record<string, string> = {};
+    for (const [k, v] of Object.entries(ev.headers ?? {})) h[k.toLowerCase()] = String(v);
+    if (ev.status === 429 && p.quotas.some((q) => q.class === "empirical-429")) {
+      // after_provider_response carries status + headers only [docs]; the
+      // 429 body (error.code) is not visible there, so PROMOTION_MODEL_LIMIT_
+      // REACHED codes arrive via the sync path instead (skeleton limitation).
+      const obs = observe429(p.providerId, h, undefined, Boolean(apiKeyFor(p)));
+      mergeObservation(engine.quota, obs);
+      await saveQuotaState(engine.quota);
+      audit({ kind: "429", provider: p.providerId, ...obs });
+    }
+    if (p.quotas.some((q) => q.class === "response-headers")) {
+      if (engine.recordHeaders(p.providerId, h)) await saveQuotaState(engine.quota);
+    }
+  });
+
+  pi.on("session_shutdown", async () => {
+    audit({ kind: "shutdown", registered: [...registered], at: new Date().toISOString() });
+    // D8: no timers/watchers to close; state is already on disk (D10).
+  });
+
+  // ------------------------------------------------- D12: /live commands
+
+  pi.registerCommand("live", {
+    description: "pi-free-catalog: /live refresh|status|off|on (D12)",
+    getArgumentCompletions: (prefix: string) =>
+      ["refresh", "status", "off", "on"].filter((a) => a.startsWith(prefix ?? "")).map((v) => ({ value: v, label: v })),
+    handler: async (args, ctx) => {
+      const sub = (args ?? "").trim().toLowerCase();
+      switch (sub) {
+        case "":
+        case "help":
+          ctx.ui.notify("usage: /live refresh|status|off|on", "info");
+          return;
+        case "refresh": {
+          const notify = ctx.ui.notify.bind(ctx.ui);
+          const results = await syncAll(ctx.signal);
+          const lines = results.map((r) => `${r.channel} ${r.ok ? "ok" : "FAIL"} ${r.models} free ${r.error ?? ""}`.trim());
+          notify(`pi-free-catalog: ${results.filter((r) => r.ok).length}/${results.length} channels ok\n${lines.join("\n")}`, "info");
+          return;
+        }
+        case "status": {
+          const lines = engine.statusLines(profiles);
+          ctx.ui.notify(`pi-free-catalog status (${SCHEMA_VERSION}):\n${lines.join("\n")}`, "info");
+          return;
+        }
+        case "off": {
+          const notify = ctx.ui.notify.bind(ctx.ui);
+          const active = ctx.model?.provider;
+          overlay.enabled = false;
+          await saveOverlay(overlay);
+          unregisterAll();
+          notify(
+            active?.startsWith(NS)
+              ? `pi-free-catalog: OFF - active model ${active} is being disabled; switch via /model first (D12 edge)`
+              : "pi-free-catalog: OFF - all free-* providers unregistered (persisted in overlay.json)",
+            "warning",
+          );
+          return;
+        }
+        case "on": {
+          const notify = ctx.ui.notify.bind(ctx.ui);
+          overlay.enabled = true;
+          await saveOverlay(overlay);
+          registerAll();
+          await syncStale(ctx.signal);
+          notify(`pi-free-catalog: ON - ${registered.length} providers registered + sync done`, "info");
+          return;
+        }
+        default:
+          ctx.ui.notify(`pi-free-catalog: unknown subcommand "${sub}" - usage: /live refresh|status|off|on`, "error");
+      }
+    },
+  });
+}

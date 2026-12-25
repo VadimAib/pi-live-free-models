@@ -1,0 +1,89 @@
+// Standard parser: OpenAI-compatible /v1/models lists (D2 standard parser 1).
+// Covers OpenRouter [85][134], Kilo [140], Agnes [133], Groq [79],
+// Pollinations [135], NIM [86] - zero new code per vendor (D2 fact [148]).
+// Pure: data in -> data out; no registration, no state writes (D2 contract).
+
+import type { Adapter } from "../lib/types";
+
+interface OpenAiModel {
+  id: string;
+  name?: string;
+  object?: string;
+  pricing?: { prompt?: string | number; completion?: string | number };
+  isFree?: boolean;
+  context_length?: number;
+  contextLength?: number;
+  max_completion_tokens?: number;
+  supported_parameters?: string[];
+  mayTrainOnYourPrompts?: boolean;
+  per_user_rpm?: number;
+  [k: string]: unknown;
+}
+
+const isZero = (v: unknown): boolean =>
+  v === "0" || v === 0 || (typeof v === "string" && v === "0.0");
+const isSentinel = (v: unknown): boolean => v === "-1" || v === -1;
+
+// OpenRouter/Kilo convention: -1 = dynamic router, EXCLUDE [85][134]
+function hasSentinelPricing(m: OpenAiModel): boolean {
+  const p = m.pricing;
+  return !!p && (isSentinel(p.prompt) || isSentinel(p.completion));
+}
+
+function isFreeNative(profile: { freeSignals: string[] }, m: OpenAiModel): boolean {
+  const signals = profile.freeSignals;
+  if (signals.includes("price-zero")) {
+    const p = m.pricing;
+    if (p && isZero(p.prompt) && isZero(p.completion)) return true;
+  }
+  for (const s of signals) {
+    if (s.startsWith("suffix:") && m.id.endsWith(s.slice("suffix:".length))) return true;
+  }
+  if (signals.includes("isFree") && m.isFree === true) return true;
+  return false;
+}
+
+export const openaiList: Adapter = ({ profile, raw }) => {
+  const data = Array.isArray(raw) ? raw : (raw as { data?: OpenAiModel[] } | null)?.data;
+  if (!Array.isArray(data)) return [];
+  // In static-table mode (Agnes [133], Groq [136]) the vendor model objects
+  // carry NO pricing, so discovery returns all models and the engine's
+  // tableIds cross-check decides what is free.
+  const tableMode = profile.freeFilter?.mode === "static-table";
+  const out: ReturnType<typeof openaiList> = [];
+  for (const m of data) {
+    if (!m || typeof m.id !== "string") continue;
+    if (hasSentinelPricing(m)) continue; // router, not a free model [85]
+    if (!tableMode && !isFreeNative(profile, m)) continue;
+    const extra = (profile.catalog?.extra ?? {}) as Record<string, unknown>;
+    const flags: Record<string, unknown> = {};
+    // vendor-specific fields (Kilo [140]): surface, do not invent
+    if (m.isFree !== undefined) flags.isFree = m.isFree;
+    if (m.mayTrainOnYourPrompts !== undefined) flags.mayTrainOnYourPrompts = m.mayTrainOnYourPrompts;
+    if (m.per_user_rpm !== undefined) flags.perUserRpm = m.per_user_rpm; // Pollinations [135]
+    if (Array.isArray(m.supported_parameters)) flags.supportedParameters = m.supported_parameters;
+    // trial-drift input (Agnes [133]): numeric price when not zero
+    const p = m.pricing;
+    if (p && !(isZero(p.prompt) && isZero(p.completion))) {
+      flags.usdPerM = { prompt: p.prompt, completion: p.completion };
+    }
+    // static-table cross-check (Agnes trial [133], Groq [136]): when the
+    // profile declares a freeFilter table, the engine passes confirmed ids
+    // through extra.tableIds; anything else is excluded.
+    const table = extra.tableIds as string[] | undefined;
+    if (profile.freeFilter?.mode === "static-table" && Array.isArray(table) && table.length > 0) {
+      if (!table.includes(m.id)) continue;
+      flags.staticTable = true;
+    }
+    out.push({
+      id: m.id,
+      name: m.name ?? m.id,
+      contextWindow: m.context_length ?? m.contextLength,
+      maxTokens: m.max_completion_tokens,
+      flags,
+    });
+  }
+  return out;
+};
+
+export default openaiList;

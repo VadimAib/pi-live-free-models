@@ -1,0 +1,25 @@
+{
+  "id": "gemini",
+  "providerId": "free-gemini",
+  "name": "Google Gemini (AI Studio)",
+  "role": "register",
+  "tiers": ["G1"],
+  "api": "google-generative-ai",
+  "baseUrl": "https://generativelanguage.googleapis.com",
+  "credential": { "env": "GOOGLE_API_KEY", "authJson": "google", "optional": false },
+  "catalog": {
+    "adapter": "b-channel",
+    "endpoint": null,
+    "maxStalenessHours": 168,
+    "note": "GET /v1beta/models returns 403 without a key and has no pricing fields [89] - discovery via B channel"
+  },
+  "freeFilter": { "mode": "b-channel" },
+  "freeSignals": ["third-party-flag"],
+  "quotas": [
+    { "class": "none", "note": "free tier e.g. Gemini Flash 10 req/min, 20 req/day, 250K tokens/min [44]" }
+  ],
+  "preconditions": [
+    { "type": "privacy-note", "display": "Free-tier prompts may be used to improve Google products [44]" }
+  ],
+  "source": "[89][44]"
+}

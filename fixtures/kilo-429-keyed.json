@@ -1,0 +1,4 @@
+{
+  "error": { "type": "rate_limit_exceeded", "code": "rate_limit_exceeded" },
+  "message": "Rate limit exceeded"
+}

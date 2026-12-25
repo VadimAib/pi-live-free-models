@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "fetchedAt": "2026-12-25T00:00:00.000Z",
+  "note": "Bundled dated snapshot (D1): offline startup source, refreshed into the agent-dir copy after every successful sync. Seed = C2-confirmed Kilo free set [140] + C3 Agnes trial set [133]; channel ok=false until first live sync.",
+  "channels": {
+    "kilo": { "ok": false, "models": 3, "at": "2026-12-25T00:00:00.000Z" },
+    "agnes": { "ok": false, "models": 4, "at": "2026-12-25T00:00:00.000Z" },
+    "modelgrep": { "ok": false, "models": 0, "at": "2026-12-25T00:00:00.000Z" }
+  },
+  "providers": {
+    "free-kilo": [
+      {
+        "id": "nvidia/nemotron-3.5-super-vl:free",
+        "name": "Nemotron 3.5 Super VL (Kilo free)",
+        "reasoning": false,
+        "input": ["text"],
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+        "contextWindow": 128000,
+        "maxTokens": 8192,
+        "flags": { "isFree": true, "mayTrainOnYourPrompts": true, "seedSource": "C2 [140]" }
+      },
+      {
+        "id": "reflection/beam-contributor",
+        "name": "Reflection Beam Contributor (Kilo free)",
+        "reasoning": false,
+        "input": ["text"],
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+        "contextWindow": 128000,
+        "maxTokens": 8192,
+        "flags": { "isFree": true, "mayTrainOnYourPrompts": true, "seedSource": "C2 [140]" }
+      },
+      {
+        "id": "upstage/solar-mini-4-5-free",
+        "name": "Upstage Solar Mini 4.5 Free",
+        "reasoning": false,
+        "input": ["text"],
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+        "contextWindow": 128000,
+        "maxTokens": 8192,
+        "flags": { "isFree": true, "mayTrainOnYourPrompts": true, "seedSource": "C2 [140]" }
+      }
+    ],
+    "free-agnes": [
+      {
+        "id": "agnes-3.0-flash",
+        "name": "Agnes 3.0 Flash (Angel User Trial $0/M)",
+        "reasoning": false,
+        "input": ["text"],
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+        "contextWindow": 128000,
+        "maxTokens": 8192,
+        "flags": { "trialPrice": true, "seedSource": "C3 [133]" }
+      },
+      {
+        "id": "agnes-image-2.0-flash",
+        "name": "Agnes Image 2.0 Flash (trial $0, all resolution tiers)",
+        "reasoning": false,
+        "input": ["text"],
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+        "contextWindow": 32768,
+        "maxTokens": 4096,
+        "flags": { "trialPrice": true, "seedSource": "C3 [133]" }
+      },
+      {
+        "id": "agnes-image-2.1-flash",
+        "name": "Agnes Image 2.1 Flash (trial $0, all resolution tiers)",
+        "reasoning": false,
+        "input": ["text"],
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+        "contextWindow": 32768,
+        "maxTokens": 4096,
+        "flags": { "trialPrice": true, "seedSource": "C3 [133]" }
+      },
+      {
+        "id": "agnes-image-2.5-flash",
+        "name": "Agnes Image 2.5 Flash (trial $0, all resolution tiers)",
+        "reasoning": false,
+        "input": ["text"],
+        "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+        "contextWindow": 32768,
+        "maxTokens": 4096,
+        "flags": { "trialPrice": true, "seedSource": "C3 [133]" }
+      }
+    ]
+  }
+}

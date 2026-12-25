@@ -1,0 +1,22 @@
+{
+  "id": "opencode",
+  "providerId": "free-opencode",
+  "name": "OpenCode",
+  "role": "register",
+  "tiers": ["G1"],
+  "c1Pending": false,
+  "api": "openai-completions",
+  "baseUrl": "https://opencode.ai/inference/openai/v1",
+  "credential": { "env": "OPENCODE_API_KEY", "authJson": "opencode", "optional": true },
+  "catalog": {
+    "adapter": "modelsdev-v2",
+    "endpoint": "https://opencode.ai/inference/v1/models",
+    "auth": "none",
+    "maxStalenessHours": 4,
+    "extra": { "freeCostPath": "cost.text.input.price" }
+  },
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero"],
+  "quotas": [{ "class": "none" }],
+  "source": "[143] (C1 done 2026-12-26: key-free POST -> 429 FreeUsageLimitError, tier G0->G1)"
+}

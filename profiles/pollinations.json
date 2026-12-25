@@ -1,0 +1,31 @@
+{
+  "id": "pollinations",
+  "providerId": "free-pollinations",
+  "name": "Pollinations",
+  "role": "register",
+  "tiers": ["G1"],
+  "api": "openai-completions",
+  "baseUrl": "https://gen.pollinations.ai/v1",
+  "credential": { "env": "POLLINATIONS_API_KEY", "authJson": "pollinations", "optional": false },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://gen.pollinations.ai/v1/models",
+    "auth": "bearer",
+    "query": "?free=true&agent=true",
+    "maxStalenessHours": 24,
+    "extra": { "rateLimitField": "per_user_rpm" }
+  },
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero", "suffix:free"],
+  "quotas": [
+    { "class": "reset-rolling-24h", "limit": 2000, "unit": "req/24h/account" },
+    { "class": "none", "note": "keyed lane: 20 RPM per user [135]" }
+  ],
+  "preconditions": [
+    {
+      "type": "note",
+      "display": "No-key lane (text.pollinations.ai): 2 anonymous models, 100 text replies/day/IP, HTTP 413 on agent payloads >16,000 chars - display-only, not registered [135]"
+    }
+  ],
+  "source": "[135]"
+}

@@ -1,0 +1,40 @@
+{
+  "id": "kilo",
+  "providerId": "free-kilo",
+  "name": "Kilo AI Gateway",
+  "role": "register",
+  "tiers": ["G0", "G1"],
+  "api": "openai-completions",
+  "baseUrl": "https://ai-gateway.kilo.ai/api/v1",
+  "credential": { "env": "KILO_API_KEY", "authJson": "kilo", "optional": true },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://ai-gateway.kilo.ai/api/v1/models",
+    "auth": "none",
+    "maxStalenessHours": 4,
+    "extra": {
+      "freeFlags": ["isFree"],
+      "contextField": "context_length",
+      "maxTokensField": "max_completion_tokens",
+      "paramsField": "supported_parameters",
+      "privacyField": "mayTrainOnYourPrompts"
+    }
+  },
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero", "suffix:free", "isFree", "scope:per-ip", "scope:per-account"],
+  "quotas": [
+    {
+      "class": "empirical-429",
+      "noRetryHeader": "x-should-retry",
+      "errorCodes": ["rate_limit_exceeded", "PROMOTION_MODEL_LIMIT_REACHED"]
+    }
+  ],
+  "preconditions": [
+    {
+      "type": "privacy-note",
+      "field": "mayTrainOnYourPrompts",
+      "display": "Kilo free set: prompts may be used for training"
+    }
+  ],
+  "source": "[140][142] (D13: single host)"
+}

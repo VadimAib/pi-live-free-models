@@ -1,0 +1,26 @@
+{
+  "id": "nvidia-nim",
+  "providerId": "free-nim",
+  "name": "NVIDIA NIM",
+  "role": "register",
+  "tiers": ["G1"],
+  "api": "openai-completions",
+  "baseUrl": "https://integrate.api.nvidia.com/v1",
+  "credential": { "env": "NV_API_KEY", "authJson": "nvidia", "optional": false },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://integrate.api.nvidia.com/v1/models",
+    "auth": "none",
+    "maxStalenessHours": 168,
+    "note": "no-key listing works but has NO free flag [86]"
+  },
+  "freeFilter": { "mode": "b-channel" },
+  "freeSignals": ["third-party-flag"],
+  "quotas": [
+    { "class": "none", "note": "unpublished; observed ~40 RPM for some models; no daily token cap [86]" }
+  ],
+  "preconditions": [
+    { "type": "note", "display": "NVIDIA Developer Program registration required (free, no card) [86]" }
+  ],
+  "source": "[86]"
+}

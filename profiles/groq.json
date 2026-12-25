@@ -1,0 +1,28 @@
+{
+  "id": "groq",
+  "providerId": "free-groq",
+  "name": "Groq",
+  "role": "register",
+  "tiers": ["G1"],
+  "api": "openai-completions",
+  "baseUrl": "https://api.groq.com/openai/v1",
+  "credential": { "env": "GROQ_API_KEY", "authJson": "groq", "optional": false },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://api.groq.com/openai/v1/models",
+    "auth": "none",
+    "maxStalenessHours": 24,
+    "note": "no pricing fields in /v1/models - live model-id discovery only [79]"
+  },
+  "freeFilter": {
+    "mode": "static-table",
+    "endpoint": "https://console.groq.com/docs/models",
+    "tableAdapter": "static-table",
+    "freeColumn": "price",
+    "note": "historical Llama free models now ContactSales - free set currently empty [136]"
+  },
+  "freeSignals": ["external-static-table"],
+  "quotas": [{ "class": "response-headers" }],
+  "stability": { "drift": "free set currently empty; historical Llama free models now ContactSales [136]" },
+  "source": "[79][136]"
+}

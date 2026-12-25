@@ -4,7 +4,7 @@ Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
 > Agent project map: [`AGENTS.md`](./AGENTS.md) — structure, commands, open items, publish notes.
 
-**Decisions:** D1–D14 (see `arch-decisions.md` in the research folder).
+**Decisions:** D1–D14 (see `AGENTS.md` for decision summaries).
 **Name:** `pi-free-catalog` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
 
 ## What it does
@@ -17,7 +17,6 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 pi-free-catalog/
 ├── index.ts              extension factory: D1/D8 triggers, D12 /live commands
 ├── package.json          pi manifest, zero runtime dependencies (D11)
-├── snapshot-2026-12-25.json   bundled dated snapshot (D1 offline startup seed)
 ├── lib/
 │   ├── types.ts          Profile, Quota, Overlay, CatalogSnapshot, ProviderModelEntry schemas
 │   └── engine.ts         sync engine: HTTP hygiene, snapshot/state I/O, mapping, B-channel
@@ -110,13 +109,6 @@ Keys are set in Pi agent settings (`~/.pi/agent/settings.json` or project `.pi/s
 `free-nim` discovers models through the B-channel (modelgrep/freellm), not by calling NVIDIA API directly.
 A 404 like `Function '<id>': Not found for account '<...>'` means the model exists in the third-party
 catalog but is not available for your NVIDIA account — pick another model from the list.
-
-## Research background
-
-Project research and architectural decisions live in:
-`researches/Free AI Models/` — `arch-decisions.md` (D1–D14), `arch-question-forms.md` (Q1–Q12),
-`AGENTS.md` (project rules, append-only), `sources/*.md` (148 source notes).
-The extension docs intentionally do **not** copy source links; they point at the research folder above.
 
 ## Open item
 

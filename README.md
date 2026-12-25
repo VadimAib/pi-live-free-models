@@ -57,10 +57,10 @@ pi -e ./index.ts
 pi install ./pi-free-catalog
 
 # from git (pinned ref, reconciled by `pi update --extensions`) [98]
-pi install git:github.com/<you>/pi-free-catalog@v0.0.0
+pi install git:github.com/<you>/pi-free-catalog@v0.0.1
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-free-catalog@0.0.0
+pi install npm:pi-free-catalog@0.0.1
 
 pi list               # show configured packages
 pi remove <source>    # remove a package

@@ -2,6 +2,11 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.1.1] — Unreleased
+
+### Fixed
+- `isImageVideoOnly()`: id-based fallback now catches standalone `video` / `image` segments in model ids (e.g. `agnes-video-2.5-flash`, `agnes-image-…`) so generation-only models from vendors like Agnes are hidden from `/model` by default and don't cause HTTP 400 on chat endpoints
+
 ## [1.1.0] — Unreleased
 
 ### Added

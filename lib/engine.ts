@@ -269,7 +269,7 @@ export function toProviderModel(h: {
 }
 
 /** D15: image/video-generation-only model families (id-based fallback hint). */
-const IMAGE_VIDEO_ID_HINTS = /dall.e|midjourney|stable.?diffusion|flux|imagen|ideogram|recraft|sora|runway|pika|luma|kling|hailuo|veo|gen-?[12]|text.to.image|text.to.video|t2i|t2v|image.gen|video.gen/;
+const IMAGE_VIDEO_ID_HINTS = /dall.e|midjourney|stable.?diffusion|flux|imagen|ideogram|recraft|sora|runway|pika|luma|kling|hailuo|veo|gen-?[12]|text.to.image|text.to.video|t2i|t2v|image.gen|video.gen|\bvideo\b|\bimage\b/;
 
 /** D15: true when the entry is solely an image/video generator (no text chat). */
 export function isImageVideoOnly(entry: ProviderModelEntry): boolean {

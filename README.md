@@ -2,6 +2,9 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
+**GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
+**Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
+
 **Decisions:** D1–D14.
 **Name:** `pi-free-catalog` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
 

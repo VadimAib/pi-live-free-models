@@ -6,6 +6,7 @@ All notable changes to `pi-free-catalog` are documented in this file.
 
 ### Released
 - Package renamed from `pi-free-catalog` to `pi-live-free-models` (name `pi-free-catalog` already occupied on npm by another owner).
+- Version aligned to `1.0.1` across `package.json`, `CHANGELOG.md` and GitHub.
 - Cline: model visible in `/model` (`cline-free/nemotron-3.5-super-vl`) but API calls return HTTP 403 ("only available via Cline product surfaces") — kept visible for discovery, precondition documented in profile.
 
 ## [1.0.0] — 2026-12-26

@@ -2,6 +2,14 @@
 
 All notable changes to `pi-free-catalog` are documented in this file.
 
+## [1.0.0] — 2026-12-26
+
+### Released
+- First public npm publication.
+- `opencode`: tier flipped G0 → G1 after C1 OpenCode no-key POST test (data-only change, `profiles/opencode.json`, no code) [143].
+- Verified on a real Pi session: `/live refresh` returns 9/9 channels ok; `opencode ok 10 free`; `/model` surfaces `free-opencode` models; `/live status` shows tier + quota lines. Publish blocker cleared.
+- **No GitHub tag or release:** per project policy (see `AGENTS.md` Git workflow) `v1.0.0` is not tagged and no GitHub release is created. Push is commits to `main` only; the npm package version is the release identity.
+
 ## [0.0.2] — 2026-12-26
 
 ### Fixed

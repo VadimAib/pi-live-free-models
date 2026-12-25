@@ -54,7 +54,7 @@ export const clineSections: Adapter = ({ profile, raw }) => {
     hits.push({
       id,
       name: m.name ?? id,
-      flags: { clineSection: wanted, catalogOnly: true },
+      flags: { clineSection: wanted },
     });
   }
   return hits;

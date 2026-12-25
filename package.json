@@ -1,12 +1,22 @@
 {
   "name": "pi-free-catalog",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "pi-free-catalog: auto-updating catalog of free LLM models for the Pi coding agent (spec-v0, D1-D14). Zero runtime dependencies (D11).",
   "type": "module",
   "pi": {
     "extensions": [
       "./index.ts"
     ]
+  },
+  "files": [
+    "index.ts",
+    "lib",
+    "adapters",
+    "profiles"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VadimAib/pi-free-catalog.git"
   },
   "dependencies": {}
 }

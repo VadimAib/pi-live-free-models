@@ -53,10 +53,10 @@ pi install ./pi-free-catalog
 
 # from git (pinned ref, reconciled by `pi update --extensions`) [98]
 # The default branch is `main`; `master` does not exist and must not be created.
-pi install git:github.com/<you>/pi-free-catalog@v0.0.1
+pi install git:github.com/<you>/pi-free-catalog@v1.0.0
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-free-catalog@0.0.1
+pi install npm:pi-free-catalog@1.0.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -73,6 +73,8 @@ Commands (all `notify`-only, print/json-safe):
 | `/live status` | per-provider tier, last sync vs `maxStalenessHours`, D7 quota lines |
 | `/live off` | disable all `free-*` providers (persisted in overlay, immediate unregister) |
 | `/live on` | re-enable, re-register, sync (also enables all G2 opt-in providers such as Infron; precondition shown in `/live status`) |
+
+**Default state:** all `free-*` providers are **enabled by default** after installation — free models appear in `/model` right away, no `/live on` required. `/live off` persists `enabled: false` in the overlay, so the next start respects it until you run `/live on`.
 
 ## Vendors (profiles)
 

@@ -103,7 +103,10 @@ export default async function (pi: ExtensionAPI) {
       /* audit is best-effort (D10) */
     }
   };
-  const isOn = () => overlay.enabled;
+  // D5/D12: free-* providers are ON by default so users get free models
+  // immediately after installation. A missing/undefined `enabled` (older
+  // overlay or fresh install) is treated as enabled.
+  const isOn = () => overlay.enabled !== false;
   const isEnabled = (p: Profile) =>
     isOn() &&
     (overlay.providers?.[p.id]?.enabled !== false) &&
@@ -133,7 +136,6 @@ export default async function (pi: ExtensionAPI) {
   const unregisterAll = () => {
     for (const name of registered.splice(0)) pi.unregisterProvider(name);
   };
-  registerAll();
 
   // ------------------------------------------------- D8: sync machinery
 
@@ -190,6 +192,14 @@ export default async function (pi: ExtensionAPI) {
     }
     return forced.filter((r) => r.status === "fulfilled").map((r) => r.value);
   };
+
+  // D5/D12: prime the snapshot before registering providers so free models
+  // are available in /model immediately after installation (no /live on
+  // required). On a fresh install every channel is stale, so this performs
+  // the first network sync and fills snapshot.providers before registerAll().
+  await syncStale();
+
+  registerAll();
 
   // ------------------------------------------------- D8: event triggers
 

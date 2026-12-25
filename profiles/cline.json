@@ -16,12 +16,5 @@
   "freeFilter": { "mode": "section", "section": "free", "idPrefix": "cline-free/" },
   "freeSignals": ["catalog-section"],
   "quotas": [{ "class": "none" }],
-  "stability": { "sunset": "2027-01-15" },
-  "preconditions": [
-    {
-      "type": "note",
-      "display": "Free Cline models are IDE/CLI-only, not callable via API; Replit transition ends 2027-01-15"
-    }
-  ],
   "source": "[138][141]"
 }

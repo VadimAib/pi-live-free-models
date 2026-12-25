@@ -17,13 +17,13 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 | `lib/engine.ts` | Sync engine: HTTP hygiene, snapshot/state I/O, mapping, B channel |
 | `adapters/` | D2 parsers (pure data in/out, no side effects) |
 | `profiles/*.json` | 10 D2 profiles (data, not code — do not hand-edit) |
-| `fixtures/` | Test fixtures (do not touch) |
-| `test/` | `node --test` suites, 18 tests, zero deps |
+| `.dev/fixtures/` | Test fixtures (do not touch) |
+| `.dev/test/` | `node --test` suites, 18 tests, zero deps |
 | `snapshot-2026-12-25.json` | Bundled dated snapshot (D1 offline startup seed) |
-| `spec-v0.md` | Full implementation spec (D2 profiles, D7/D8/D10/D12 details, test plan) |
-| `.dev/spec.md` | Mirror of `spec-v0.md` content (working copy) |
+| `.dev/spec-v0.md` | Full implementation spec (D2 profiles, D7/D8/D10/D12 details, test plan) |
 | `.dev/decisions.md` | Decisions D1–D14 |
 | `.dev/STATE.md` | Open decisions and analysis gaps |
+| `.dev/` | Dev workspace (specs, decisions, state) — gitignored, not shipped |
 
 ## Commands (notify-only)
 
@@ -34,7 +34,7 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 | `/live off` | Disable all `free-*` providers (persisted in overlay) |
 | `/live on` | Re-enable, re-register, sync |
 
-Run tests: `node --test --experimental-strip-types test/*.test.ts`
+Run tests: `node --test --experimental-strip-types .dev/test/*.test.ts`
 
 ## Open items
 

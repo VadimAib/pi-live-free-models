@@ -1,5 +1,0 @@
-{
-  "error": { "type": "rate_limit_exceeded", "code": "PROMOTION_MODEL_LIMIT_REACHED" },
-  "message": "Anonymous rate limit reached",
-  "code": "rate_limit_exceeded"
-}

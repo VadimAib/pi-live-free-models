@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Decisions:** D1–D14 (see `spec-v0.md` and `F:\researches\Free AI Models\arch-decisions.md`).
+**Decisions:** D1–D14 (see `.dev/spec-v0.md` and `F:\researches\Free AI Models\arch-decisions.md`).
 **Name:** `pi-free-catalog` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
 
 ## What it does
@@ -15,7 +15,7 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 pi-free-catalog/
 ├── index.ts              extension factory: D1/D8 triggers, D12 /live commands
 ├── package.json          pi manifest, zero runtime dependencies (D11)
-├── spec-v0.md            full implementation spec (D2 profiles, D7/D8/D10/D12 details, test plan)
+├── .dev/spec-v0.md        full implementation spec (D2 profiles, D7/D8/D10/D12 details, test plan)
 ├── snapshot-2026-12-25.json   bundled dated snapshot (D1 offline startup seed)
 ├── lib/
 │   ├── types.ts          Profile, Quota, Overlay, CatalogSnapshot, ProviderModelEntry schemas
@@ -28,10 +28,10 @@ pi-free-catalog/
 │   └── 429-observer.ts   adapter C (empirical-429 observer for Kilo)
 ├── profiles/*.json       10 D2 profiles: openrouter, kilo, opencode, agnes, groq,
 │                         cline (catalog-only), infron, pollinations, nvidia-nim, gemini
-├── fixtures/            10 test fixtures (kilo/openrouter/groq/pollinations/nim models,
+├── .dev/fixtures/        10 test fixtures (kilo/openrouter/groq/pollinations/nim models,
 │                         agnes wiki table Markdown + HTML, groq docs table, cline
 │                         recommended-models, kilo 429 anonymous/keyed)
-└── test/                5 node --test suites, 18 tests (zero-dep, D11)
+└── .dev/test/           5 node --test suites, 18 tests (zero-dep, D11)
 ```
 
 ## How to run
@@ -106,6 +106,6 @@ unverified-tier line for OpenCode.
 ## Tests
 
 ```bash
-node --test --experimental-strip-types test/*.test.ts
+node --test --experimental-strip-types .dev/test/*.test.ts
 ```
 (18 tests, Node built-in runner; zero npm dependencies per D11.)

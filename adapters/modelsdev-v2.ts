@@ -35,12 +35,9 @@ export const modelsDevV2: Adapter = ({ profile, raw }) => {
   const freeCostPath =
     (profile.catalog?.extra?.freeCostPath as string | undefined) ??
     "cost.text.input.price";
-  const freeExclude =
-    (profile.catalog?.extra?.freeExclude as string[] | undefined) ?? [];
   const hits: FreeModelHit[] = [];
   for (const m of entries as ModelsDevModel[]) {
     if (!m || typeof m.id !== "string") continue;
-    if (freeExclude.includes(m.id)) continue; // explicitly excluded from free [143]
     const price = pathValue(m, freeCostPath);
     if (price !== 0 && price !== "0") continue; // only zero-price entries are free [143]
     const flags: Record<string, unknown> = { modelsDev: true, price: 0 };

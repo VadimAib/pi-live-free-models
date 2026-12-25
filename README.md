@@ -135,7 +135,6 @@ unverified-tier line for OpenCode.
 - `infron`: free models detected via `price-zero` signal using `min_prompt_price`/`min_completion_price` flat fields (34 free models); requires `INFRON_API_KEY` + G2 $5 balance precondition [137]
 - `cline`: promoted from `catalog-only` to `register` — syncs via `/live refresh` (cline-free/* section) [141]
 - `/live on`: now enables all G2 opt-in providers (e.g. Infron) automatically; precondition shown in `/live status` [137]
-- `opencode`: `qwen3.8-omni-flash` excluded from free via `freeExclude` (API reports price 0 but bills from balance — 402)
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
 
 ## Tests

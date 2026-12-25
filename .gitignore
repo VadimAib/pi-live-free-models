@@ -4,3 +4,6 @@ node_modules/
 .dev/
 .pi/
 *.tmp
+
+# Agent-facing instructions, not user documentation
+AGENTS.md

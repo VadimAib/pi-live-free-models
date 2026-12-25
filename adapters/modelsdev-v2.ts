@@ -29,7 +29,9 @@ function pathValue(root: unknown, path: string): unknown {
 export const modelsDevV2: Adapter = ({ profile, raw }) => {
   const entries = Array.isArray(raw)
     ? raw
-    : (raw as { models?: ModelsDevModel[] } | null)?.models ?? [];
+    : (raw as { models?: ModelsDevModel[]; data?: ModelsDevModel[] } | null)?.models ??
+      (raw as { data?: ModelsDevModel[] } | null)?.data ??
+      [];
   const freeCostPath =
     (profile.catalog?.extra?.freeCostPath as string | undefined) ??
     "cost.text.input.price";

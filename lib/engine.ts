@@ -370,6 +370,10 @@ export class Engine {
         // not per-profile. No-op here.
         return { ok: true, channel: profile.id, models: this.snapshot.providers[profile.providerId]?.length ?? 0, at };
       }
+      // b-channel mode: free models come from syncBChannel, not per-profile HTTP
+      if (profile.freeFilter?.mode === "b-channel") {
+        return { ok: true, channel: profile.id, models: this.snapshot.providers[profile.providerId]?.length ?? 0, at };
+      }
       let url = p.endpoint + (p.query ?? "");
       // D2 static-table filter (Agnes trial [133], Groq docs [136]): fetch
       // the table, parse it with the declared tableAdapter, and pass the
@@ -533,7 +537,7 @@ export async function syncBChannel(signal?: AbortSignal): Promise<{ providers: R
       continue; // mutual fallback (D4)
     }
     let count = 0;
-    const list = (res.body as Record<string, unknown>).models ?? (Array.isArray(res.body) ? res.body : []);
+    const list = (res.body as Record<string, unknown>).models ?? (res.body as Record<string, unknown>).data ?? (Array.isArray(res.body) ? res.body : []);
     for (const m of list as Array<Record<string, unknown>>) {
       const entry = toProviderModel({
         id: String(m.id ?? m.model),
@@ -542,7 +546,7 @@ export async function syncBChannel(signal?: AbortSignal): Promise<{ providers: R
         maxTokens: typeof m.maxTokens === "number" ? m.maxTokens : undefined,
         flags: { thirdPartyFlag: s.id, free: true },
       }, { id: s.id, providerId: "b-channel", name: s.id, role: "register", tiers: [], catalog: { adapter: "b-channel", endpoint: s.url, auth: "none", maxStalenessHours: 1 }, freeFilter: { mode: "b-channel" }, freeSignals: ["third-party-flag"], quotas: [], source: `[${s.id}] [80][81][82]` } as Profile);
-      const vendor = String(m.provider ?? m.vendor ?? "unknown");
+      const vendor = String(m.provider ?? m.vendor ?? m.maker ?? (Array.isArray(m.providers) ? m.providers[0] : undefined) ?? "unknown");
       const key = vendor.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
       (providers[key] ??= []).push(entry);
       count++;

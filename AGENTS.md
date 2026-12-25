@@ -17,14 +17,11 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 | `lib/engine.ts` | Sync engine: HTTP hygiene, snapshot/state I/O, mapping, B channel |
 | `adapters/` | D2 parsers (pure data in/out, no side effects) |
 | `profiles/*.json` | 10 D2 profiles (data, not code — do not hand-edit) |
-| `.dev/fixtures/` | Test fixtures (do not touch) |
-| `.dev/test/` | `node --test` suites, 18 tests, zero deps |
 | `snapshot-2026-12-25.json` | Bundled dated snapshot (D1 offline startup seed) |
-| `.dev/spec-v0.md` | Full implementation spec (D2 profiles, D7/D8/D10/D12 details, test plan) |
-| `.dev/decisions.md` | Decisions D1–D14 |
+| `.dev/fixtures/` | Test fixtures (do not touch) — local only, not shipped |
+| `.dev/test/` | `node --test` suites, zero deps — local only, not shipped |
 | `.dev/GLOSSARY.md` | Domain glossary (tracked exception to `.dev/` gitignore) |
-| `.dev/STATE.md` | Open decisions and analysis gaps |
-| `.dev/` | Dev workspace (specs, decisions, state) — gitignored, not shipped |
+| `.dev/` | Dev workspace — gitignored, not shipped |
 
 ## Commands (notify-only)
 
@@ -40,10 +37,11 @@ Run tests: `node --test --experimental-strip-types .dev/test/*.test.ts`
 ## Open items
 
 - **C1 (OpenCode no-key POST)** — DONE 2026-12-26. OpenCode tier flipped G0 → G1 (`profiles/opencode.json`).
-- See `.dev/STATE.md` for items still open after this migration.
+- Open items after this migration live in the local `.dev/` workspace (not shipped).
+- **Publish (push to GitHub):** deferred until the extension is fully verified on a real Pi session. Do not push until end-to-end testing passes.
 
 ## Research background
 
 Project decisions and source notes live outside this package:
-`F:\researches\Free AI Models\` — `arch-decisions.md` (D1–D14), `arch-question-forms.md` (Q1–Q12), `AGENTS.md` (project rules), `sources/*.md` (148 source notes).
+`researches/Free AI Models/` — `arch-decisions.md` (D1–D14), `arch-question-forms.md` (Q1–Q12), `AGENTS.md` (project rules), `sources/*.md` (148 source notes).
 The extension docs intentionally do **not** copy source links; they point at the research folder above.

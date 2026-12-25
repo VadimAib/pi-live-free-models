@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Decisions:** D1–D14 (see `.dev/spec-v0.md` and `F:\researches\Free AI Models\arch-decisions.md`).
+**Decisions:** D1–D14 (see `arch-decisions.md` in the research folder).
 **Name:** `pi-free-catalog` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
 
 ## What it does
@@ -15,7 +15,6 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 pi-free-catalog/
 ├── index.ts              extension factory: D1/D8 triggers, D12 /live commands
 ├── package.json          pi manifest, zero runtime dependencies (D11)
-├── .dev/spec-v0.md        full implementation spec (D2 profiles, D7/D8/D10/D12 details, test plan)
 ├── snapshot-2026-12-25.json   bundled dated snapshot (D1 offline startup seed)
 ├── lib/
 │   ├── types.ts          Profile, Quota, Overlay, CatalogSnapshot, ProviderModelEntry schemas
@@ -28,19 +27,17 @@ pi-free-catalog/
 │   └── 429-observer.ts   adapter C (empirical-429 observer for Kilo)
 ├── profiles/*.json       10 D2 profiles: openrouter, kilo, opencode, agnes, groq,
 │                         cline (catalog-only), infron, pollinations, nvidia-nim, gemini
-├── .dev/fixtures/        10 test fixtures (kilo/openrouter/groq/pollinations/nim models,
-│                         agnes wiki table Markdown + HTML, groq docs table, cline
-│                         recommended-models, kilo 429 anonymous/keyed)
-└── .dev/test/           5 node --test suites, 18 tests (zero-dep, D11)
+├── .dev/fixtures/        test fixtures — local only, not shipped
+└── .dev/test/           node --test suites — local only, not shipped
 ```
 
 ## How to run
 
-With the Pi harness (1.11.0) whose session dir is `F:\pi-free-catalog\`:
+With the Pi harness (1.11.0):
 
 ```bash
 # quick test (no install)
-pi -e F:\pi-free-catalog\index.ts
+pi -e ./index.ts
 
 # or install into the agent extensions directory for auto-discovery / /reload
 # copy the whole folder into ~/.pi/agent/extensions/ (or PI_CODING_AGENT_DIR override)
@@ -52,7 +49,7 @@ pi -e F:\pi-free-catalog\index.ts
 
 ```bash
 # one-off try without installing (cached under ~/.pi/agent/tmp/extensions/) [98]
-pi -e F:/pi-free-catalog/index.ts
+pi -e ./index.ts
 
 # install from a local path (personal declaration in ~/.pi/agent/settings.json) [98]
 pi install ./pi-free-catalog

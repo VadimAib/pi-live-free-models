@@ -79,6 +79,17 @@ export default async function (pi: ExtensionAPI) {
     "static-table": staticTable,
     "cline-sections": clineSections,
   };
+
+  // ------------------------------------------------- D2: adapter coverage guard
+  // Profiles are data-driven (readdir) but adapters are code-registered.
+  // A missing adapter is a config error, not a silent skip.
+  for (const p of profiles) {
+    if (p.role !== "register" || p.catalog.endpoint === null) continue;
+    if (!(p.catalog.adapter in adapters)) {
+      console.error(`pi-free-catalog: profile ${p.id} declares adapter "${p.catalog.adapter}" which is not registered; provider will not sync`);
+    }
+  }
+
   const overlay = await loadOverlay();
   const snapshot = await loadSnapshot();
   const quota = await loadQuotaState();
@@ -133,6 +144,8 @@ export default async function (pi: ExtensionAPI) {
         ? { authKey: apiKeyFor(p), signal, appendAudit: audit }
         : { signal, appendAudit: audit },
     );
+    // commit(): persist snapshot + quota after every per-profile sync
+    await saveSnapshot(engine.snapshotForWrite());
     await saveQuotaState(engine.quota);
     return r;
   };

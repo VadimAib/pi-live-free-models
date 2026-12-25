@@ -383,7 +383,6 @@ export class Engine {
       if (!res.ok) {
         const result: SyncResult = { ok: false, channel: profile.id, models: 0, error: `HTTP ${res.status}`, at };
         if (res.status === 429) this.observe429(profile, res, Boolean(opts.authKey));
-        await saveSnapshot(this.snapshot);
         opts.appendAudit?.({ kind: "sync-fail", ...result });
         return result;
       }
@@ -407,15 +406,12 @@ export class Engine {
         this.quota.trialDrift[profile.providerId] = { drifted, checkedAt: at, expected: {}, actual: {} };
       }
       this.snapshot.fetchedAt = at;
-      await saveSnapshot(this.snapshot);
-      await saveQuotaState(this.quota);
       const result: SyncResult = { ok: true, channel: profile.id, models: entries.length, at };
       opts.appendAudit?.({ kind: "sync", ...result });
       return result;
     } catch (err) {
       this.snapshot.channels[profile.id] = { ok: false, models: this.snapshot.providers[profile.providerId]?.length ?? 0, at, error: String(err) };
       const result: SyncResult = { ok: false, channel: profile.id, models: 0, error: String(err), at };
-      await saveSnapshot(this.snapshot).catch(() => {});
       return result;
     }
   }

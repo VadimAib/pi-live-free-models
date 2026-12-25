@@ -13,19 +13,23 @@ Whether a provider is `register` (passed to `pi.registerProvider()`) or `catalog
 _Avoid_: registration mode, role type
 
 **Tier**:
-The free-ness classification of a provider: G0 (no key, anonymous), G1 (key required), G2 (opt-in with a balance precondition), G3 (excluded). Ships G0+G1 by default; G2 is opt-in.
+The free-ness classification of a provider: G0 (no key, anonymous), G1 (key required), G2 (opt-in with a balance precondition). Ships G0+G1 by default; G2 is opt-in. G3 is not a shipped tier.
 _Avoid_: tier level, pricing tier, grade
 
 **Channel**:
-A data source for catalog discovery: B channel (third-party sources such as modelgrep/freellm/freellms), A lane (vendor catalogs), C (dated snapshot for offline startup).
-_Avoid_: source, feed, upstream
+A B-channel third-party discovery source (modelgrep / freellm / freellms) that feeds free model entries via `syncBChannel`. A per-profile sync record is a **sync slot** (`snapshot.channels[profile.id]`), not a channel.
+_Avoid_: source, feed, upstream, slot
+
+**Sync slot**:
+A per-provider record in `snapshot.channels[profile.id]` holding `ok`, `models` count, `at` timestamp, and optional `error`. One per enabled provider with a discovery endpoint.
+_Avoid_: channel (for per-provider records)
 
 **Free-filter mode**:
 How "free" is computed for a provider's models: `native` (pricing/suffix fields), `static-table` (vendor docs table), `b-channel` (third-party flag), `section` (a named section of a catalog response).
 _Avoid_: free mode, free rule
 
 **Free signal**:
-A declarative class marking a model as free: `price-zero`, `suffix: free`, `isFree`, `catalog-section`, `external-static-table`, `third-party-flag`.
+A declarative class marking a model as free: `price-zero`, `suffix: free`, `isFree`, `catalog-section`, `external-static-table`, `third-party-flag`. OpenRouter/Kilo also use `sentinel-exclude:-1` to exclude dynamic-router models priced at `-1`.
 _Avoid_: free flag, free indicator
 
 **Quota class**:
@@ -33,7 +37,7 @@ The type of quota shown in `/live status`: `none`, `precondition`, `reset-daily`
 _Avoid_: quota type, rate limit class
 
 **Overlay**:
-The user-writable runtime config controlling `enabled`, `credentialSource`, `showQuotas`, `pollOverrideHours`, `hideUnverified` per provider. Persisted under the agent dir; `/live off`/`/live on` write to it.
+The user-writable runtime config controlling `enabled`, `showQuotas`, `pollOverrideHours` per provider. Persisted under the agent dir; `/live off`/`/live on` write to it.
 _Avoid_: user config, settings, preferences
 
 **Catalog snapshot**:
@@ -53,5 +57,29 @@ The notify-only command namespace `refresh` / `status` / `off` / `on` for forced
 _Avoid_: live command, live subcommand
 
 **c1Pending**:
-A profile flag marking that the OpenCode tier decision awaits an empirical no-key POST check. When set, `/live status` shows an unverified-tier line.
+A profile flag recording the outcome of check C1 (OpenCode no-key POST). When `true`, `/live status` shows an unverified-tier line. C1 is done (2026-12-26): OpenCode flipped G0 → G1, `c1Pending: false`.
 _Avoid_: pending flag, tier pending
+
+**Provider id**:
+The `free-` prefixed name passed to `pi.registerProvider()` (profile field `providerId`); distinct from the profile's internal `id`.
+_Avoid_: profile id for registration
+
+**refreshModels**:
+The Pi hook through which a registered provider serves its model list; returns the in-memory cache, performs no network, and replaces the provider's models (replacement semantics).
+_Avoid_: catalog sync, discovery
+
+**maxStalenessHours**:
+Per-catalog freshness budget in hours; a channel older than this is stale and is background-synced on the next trigger.
+_Avoid_: staleness, TTL, cache age
+
+**Free model count**:
+The number of entries in a channel/sync-slot snapshot after the profile's free filter has been applied.
+_Avoid_: models, model count
+
+**Session audit**:
+Append-only `pi.appendEntry("free-models-sync", ...)` records of sync results, empirical-429 observations, and trial-drift outcomes; replayed on `session_start`.
+_Avoid_: audit log, telemetry
+
+**B-channel vendor map**:
+`B_CHANNEL_VENDOR_MAP` translating third-party vendor keys (nvidia, google) to provider ids (`free-nim`, `free-gemini`).
+_Avoid_: vendor mapping, provider map

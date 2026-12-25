@@ -25,8 +25,8 @@ export interface Catalog {
     | "openai-list"
     | "modelsdev-v2"
     | "static-table"
-    | "cline-sections"
-    | "b-channel";
+    | "cline-sections";
+  // "b-channel" is engine-handled (syncBChannel), not an adapter file.
   /** Discovery endpoint; null when the B channel is the catalog itself */
   endpoint: string | null;
   auth: "none" | "bearer";
@@ -40,6 +40,7 @@ export interface Catalog {
 
 export interface Quota {
   class: QuotaClass;
+  auth?: "none" | "bearer";
   endpoint?: string;
   fields?: string[];
   observed?: Record<string, unknown>;
@@ -141,10 +142,8 @@ export interface Overlay {
     string,
     {
       enabled?: boolean;
-      credentialSource?: "env" | "authJson" | "!command";
       showQuotas?: boolean;
       pollOverrideHours?: number;
-      hideUnverified?: boolean;
     }
   >;
 }

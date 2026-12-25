@@ -52,6 +52,7 @@ pi -e ./index.ts
 pi install ./pi-free-catalog
 
 # from git (pinned ref, reconciled by `pi update --extensions`) [98]
+# The default branch is `main`; `master` does not exist and must not be created.
 pi install git:github.com/<you>/pi-free-catalog@v0.0.1
 
 # from npm (after publishing to the registry) [98]

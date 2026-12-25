@@ -2,6 +2,15 @@
 
 All notable changes to `pi-free-catalog` are documented in this file.
 
+## [0.0.2] — 2026-12-26
+
+### Fixed
+- `engine.atomicWriteJson`: unique tmp filename (`pid + timestamp + counter`) so parallel `saveSnapshot` calls from `syncAll` no longer collide on the same `catalog-snapshot.json.tmp-<PID>` and fail with `ENOENT` on `rename` (pollinations / cline FAIL in `/live refresh`)
+- `Engine.sync`: dedupe `ProviderModelEntry` by `id` within one provider so duplicated vendor entries never inflate the served catalog
+
+### Changed
+- Default branch is **`main`**; remote `master` branch deleted and must never be recreated (see `AGENTS.md` Git workflow)
+
 ## [0.0.1] — 2026-12-26
 
 ### Removed

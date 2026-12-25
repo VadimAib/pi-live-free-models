@@ -17,5 +17,11 @@
   "freeFilter": { "mode": "section", "section": "free", "idPrefix": "cline-free/" },
   "freeSignals": ["catalog-section"],
   "quotas": [{ "class": "none" }],
+  "preconditions": [
+    {
+      "type": "note",
+      "display": "Cline free models are IDE/CLI-only; API calls return HTTP 403 - visible in /model for discovery only"
+    }
+  ],
   "source": "[138][141]"
 }

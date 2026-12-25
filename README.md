@@ -99,7 +99,7 @@ Most providers require an API key set as an environment variable before models c
 | `free-pollinations` | `POLLINATIONS_API_KEY` | yes | keyed lane; anonymous lane is display-only [135] |
 | `free-kilo` | `KILO_API_KEY` | optional | works key-free with tighter limits |
 | `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143] |
-| `free-cline` | — | — | not callable via API [141] |
+| `free-cline` | — | — | not callable via API — visible in `/model` for discovery, calls return HTTP 403 [138][141] |
 
 Keys are set in Pi agent settings (`~/.pi/agent/settings.json` or project `.pi/settings.json`) or as system environment variables.
 

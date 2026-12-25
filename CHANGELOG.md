@@ -2,6 +2,11 @@
 
 All notable changes to `pi-free-catalog` are documented in this file.
 
+## [1.0.1] — 2026-12-26
+
+### Released
+- Cline: model visible in `/model` (`cline-free/nemotron-3.5-super-vl`) but API calls return HTTP 403 ("only available via Cline product surfaces") — kept visible for discovery, precondition documented in profile.
+
 ## [1.0.0] — 2026-12-26
 
 ### Released

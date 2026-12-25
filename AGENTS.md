@@ -19,7 +19,6 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 | `lib/engine.ts` | Sync engine: HTTP hygiene, snapshot/state I/O, mapping, B channel |
 | `adapters/` | D2 parsers (pure data in/out, no side effects) |
 | `profiles/*.json` | 10 D2 profiles (data, not code — do not hand-edit) |
-| `snapshot-2026-12-25.json` | Bundled dated snapshot (D1 offline startup seed) |
 | `.dev/fixtures/` | Test fixtures (do not touch) — local only, not shipped |
 | `.dev/test/` | `node --test` suites, zero deps — local only, not shipped |
 | `.dev/GLOSSARY.md` | Domain glossary (tracked exception to `.dev/` gitignore) |

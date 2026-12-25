@@ -7,7 +7,6 @@ All notable changes to `pi-free-catalog` are documented in this file.
 ### Added
 - Initial release: 10 D2 provider profiles (openrouter, kilo, opencode, agnes, groq, cline, infron, pollinations, nvidia-nim, gemini)
 - 4 adapters: `openai-list`, `modelsdev-v2`, `static-table`, `cline-sections`, `429-observer`
-- Bundled snapshot `snapshot-2026-12-25.json` for offline startup (D1)
 - `/live refresh | status | off | on` command namespace (D12)
 - In-memory registration via `pi.registerProvider()` + `refreshModels()`; never writes `models.json` (D1)
 

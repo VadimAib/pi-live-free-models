@@ -6,11 +6,10 @@
 import {
   mkdir,
   readFile,
-  readdir,
   rename,
   writeFile,
 } from "node:fs/promises";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import type {
@@ -54,22 +53,6 @@ export function pkgDir(): string {
   return dirname(fileURLToPath(new URL(".", import.meta.url)));
 }
 
-export async function bundledSnapshotPath(): Promise<string | undefined> {
-  // D1: dated bundled snapshot; the newest snapshot-*.json in the package dir.
-  // Release job adds snapshot-YYYY-MM-DD.json; engine picks the latest automatically.
-  try {
-    const entries = await readdir(pkgDir());
-    const snapshots = entries
-      .filter((name) => /^snapshot-\d{4}-\d{2}-\d{2}\.json$/.test(name))
-      .sort()
-      .reverse();
-    if (snapshots.length === 0) return undefined;
-    return resolve(pkgDir(), snapshots[0]);
-  } catch {
-    return undefined;
-  }
-}
-
 const overlayPath = () => join(stateDir(), "overlay.json");
 const snapshotPath = () => join(stateDir(), "catalog-snapshot.json");
 const quotaPath = () => join(stateDir(), "quota-state.json");
@@ -99,20 +82,15 @@ export async function saveOverlay(overlay: Overlay): Promise<void> {
   await atomicWriteJson(overlayPath(), overlay);
 }
 
-/** D1: offline startup source. Prefer the agent-dir snapshot, fall back to the bundled seed. */
+/** D1: offline startup source. Agent-dir snapshot only (no bundled seed —
+ * the catalog is useless offline without network to call models anyway). */
 export async function loadSnapshot(): Promise<CatalogSnapshot | undefined> {
-  const bundled = await bundledSnapshotPath();
-  const candidates = [snapshotPath(), bundled].filter(
-    (p): p is string => p !== undefined
-  );
-  for (const p of candidates) {
-    try {
-      const text = await readFile(p, "utf8");
-      const parsed = JSON.parse(text) as CatalogSnapshot;
-      if (parsed.schemaVersion === SCHEMA_VERSION) return parsed;
-    } catch {
-      /* next source */
-    }
+  try {
+    const text = await readFile(snapshotPath(), "utf8");
+    const parsed = JSON.parse(text) as CatalogSnapshot;
+    if (parsed.schemaVersion === SCHEMA_VERSION) return parsed;
+  } catch {
+    /* no agent-dir snapshot yet — first run */
   }
   return undefined;
 }

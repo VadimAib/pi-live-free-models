@@ -84,7 +84,7 @@ export default async function (pi: ExtensionAPI) {
   // Profiles are data-driven (readdir) but adapters are code-registered.
   // A missing adapter is a config error, not a silent skip.
   for (const p of profiles) {
-    if (p.role !== "register" || p.catalog.endpoint === null) continue;
+    if (p.role !== "register" || !p.catalog || p.catalog.endpoint === null) continue;
     if (!(p.catalog.adapter in adapters)) {
       console.error(`pi-free-catalog: profile ${p.id} declares adapter "${p.catalog.adapter}" which is not registered; provider will not sync`);
     }
@@ -138,6 +138,9 @@ export default async function (pi: ExtensionAPI) {
   // ------------------------------------------------- D8: sync machinery
 
   const syncOne = async (p: Profile, signal?: AbortSignal): Promise<SyncResult> => {
+    if (!p.catalog || p.catalog.endpoint === null) {
+      return { ok: true, channel: p.id, models: 0, at: new Date().toISOString() };
+    }
     const r = await engine.sync(
       p,
       p.catalog.auth === "bearer"
@@ -153,8 +156,9 @@ export default async function (pi: ExtensionAPI) {
   const syncStale = async (signal?: AbortSignal) => {
     const results: SyncResult[] = [];
     for (const p of profiles) {
+      if (p.role !== "register") continue; // catalog-only (cline) never syncs here
       if (!isEnabled(p)) continue;
-      if (p.catalog.endpoint === null) continue; // b-channel driven (gemini [89])
+      if (!p.catalog || p.catalog.endpoint === null) continue; // b-channel driven (gemini [89])
       if (engine.channelStale(p)) results.push(await syncOne(p, signal));
     }
     return results;
@@ -163,7 +167,7 @@ export default async function (pi: ExtensionAPI) {
   const syncAll = async (signal?: AbortSignal) => {
     const forced = (await Promise.allSettled(
       profiles
-        .filter((p) => isEnabled(p) && p.catalog.endpoint !== null)
+        .filter((p) => p.role === "register" && isEnabled(p) && p.catalog && p.catalog.endpoint !== null)
         .map((p) => syncOne(p, signal)),
     )) as PromiseFulfilledResult<SyncResult>[];
     // B channel (D4): modelgrep -> freellm -> freellms mutual fallbacks [80][81][82]

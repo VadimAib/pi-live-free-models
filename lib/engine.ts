@@ -361,6 +361,9 @@ export class Engine {
     const at = new Date().toISOString();
     const adapters = opts.adapters ?? this.adapters;
     const p = profile.catalog;
+    if (!p) {
+      return { ok: true, channel: profile.id, models: 0, at };
+    }
     try {
       if (!p.endpoint) {
         // b-channel catalog (gemini [89]): discovery happens in syncBChannel,
@@ -371,7 +374,7 @@ export class Engine {
       // D2 static-table filter (Agnes trial [133], Groq docs [136]): fetch
       // the table, parse it with the declared tableAdapter, and pass the
       // confirmed ids to the discovery adapter through extra.tableIds.
-      if (profile.freeFilter.mode === "static-table" && profile.freeFilter.endpoint) {
+      if (profile.freeFilter && profile.freeFilter.mode === "static-table" && profile.freeFilter.endpoint) {
         const tableAdapter = adapters[profile.freeFilter.tableAdapter ?? "static-table"];
         if (tableAdapter) {
           const t = await httpGet(profile.freeFilter.endpoint, { signal: opts.signal });
@@ -434,6 +437,7 @@ export class Engine {
   }
 
   channelStale(profile: Profile): boolean {
+    if (!profile.catalog) return false;
     const hours = this.overlay.providers?.[profile.id]?.pollOverrideHours ?? profile.catalog.maxStalenessHours;
     const last = this.quota.lastSync[profile.id] ?? this.snapshot.channels[profile.id]?.at;
     if (!last) return true;

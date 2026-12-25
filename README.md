@@ -2,6 +2,8 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
+> Agent project map: [`AGENTS.md`](./AGENTS.md) — structure, commands, open items, publish notes.
+
 **Decisions:** D1–D14 (see `arch-decisions.md` in the research folder).
 **Name:** `pi-free-catalog` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
 
@@ -23,10 +25,10 @@ pi-free-catalog/
 │   ├── openai-list.ts    standard parser 1 (OpenRouter/Kilo/Agnes/Groq/Pollinations/NIM)
 │   ├── modelsdev-v2.ts   standard parser 2 (OpenCode models.dev v2)
 │   ├── static-table.ts   adapter A (Agnes wiki pricing table, Groq docs table)
-│   ├── cline-sections.ts adapter B (Cline recommended-models free section, catalog-only)
+│   ├── cline-sections.ts adapter B (Cline recommended-models free section)
 │   └── 429-observer.ts   adapter C (empirical-429 observer for Kilo)
 ├── profiles/*.json       10 D2 profiles: openrouter, kilo, opencode, agnes, groq,
-│                         cline (catalog-only), infron, pollinations, nvidia-nim, gemini
+│                         cline, infron, pollinations, nvidia-nim, gemini
 ├── .dev/fixtures/        test fixtures — local only, not shipped
 └── .dev/test/           node --test suites — local only, not shipped
 ```
@@ -80,7 +82,7 @@ Commands (all `notify`-only, print/json-safe):
 
 OpenRouter [85][134], Kilo AI Gateway `ai-gateway.kilo.ai/api/v1` [140][142] (D13 single host),
 OpenCode [143] (tier pending C1), Agnes AI trial prices [133], Groq static table [79][136],
-Cline `recommended-models` catalog-only [141], Infron G2 opt-in $5 [137],
+Cline `recommended-models` [141], Infron G2 opt-in $5 [137],
 Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
 
 ## API keys
@@ -99,7 +101,7 @@ Most providers require an API key set as an environment variable before models c
 | `free-pollinations` | `POLLINATIONS_API_KEY` | yes | keyed lane; anonymous lane is display-only [135] |
 | `free-kilo` | `KILO_API_KEY` | optional | works key-free with tighter limits |
 | `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143] |
-| `free-cline` | — | — | catalog-only, not callable via API [141] |
+| `free-cline` | — | — | not callable via API [141] |
 
 Keys are set in Pi agent settings (`~/.pi/agent/settings.json` or project `.pi/settings.json`) or as system environment variables.
 
@@ -112,7 +114,7 @@ catalog but is not available for your NVIDIA account — pick another model from
 ## Research background
 
 Project research and architectural decisions live in:
-`F:\researches\Free AI Models\` — `arch-decisions.md` (D1–D14), `arch-question-forms.md` (Q1–Q12),
+`researches/Free AI Models/` — `arch-decisions.md` (D1–D14), `arch-question-forms.md` (Q1–Q12),
 `AGENTS.md` (project rules, append-only), `sources/*.md` (148 source notes).
 The extension docs intentionally do **not** copy source links; they point at the research folder above.
 
@@ -130,16 +132,18 @@ unverified-tier line for OpenCode.
 
 - `groq`: `auth` changed from `"none"` to `"bearer"`; engine skips catalog sync when no bearer key is configured (no more `HTTP 401` on sync)
 - `pollinations`: dropped broken `?free=true&agent=true` query (API returned empty `data`); free models detected via `paid_only: false` with zero pricing
+- `opencode`: `modelsdev-v2` adapter now requires both `cost.text.input.price === 0` AND `cost.text.output.price === 0` to mark a model free (D2 data rule — no hardcoded id exclusions). A corroborating `freeByName` flag is set when `"-free"` appears in id or name. Unknown/missing price => not free [143].
 - `opencode`: adapter now parses `models.dev v2` `data` array (not just `models`)
 - `nvidia-nim`: uses B-channel (modelgrep/freellm) only; no direct HTTP to NVIDIA API, since listing has no free flag [86]
 - `infron`: free models detected via `price-zero` signal using `min_prompt_price`/`min_completion_price` flat fields (34 free models); requires `INFRON_API_KEY` + G2 $5 balance precondition [137]
-- `cline`: promoted from `catalog-only` to `register` — syncs via `/live refresh` (cline-free/* section) [141]
+- `cline`: register — syncs via `/live refresh` (cline-free/* section) [141]
 - `/live on`: now enables all G2 opt-in providers (e.g. Infron) automatically; precondition shown in `/live status` [137]
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
+- **E2E on real Pi session:** verified — `/live refresh` returns 9/9 channels ok (`opencode ok 10 free`), `/model` surfaces `free-opencode` models, `/live status` shows tier + quota lines. Publish blocker cleared.
 
 ## Known limitations
 
-- Some providers may report `price: 0` in their catalog API but bill from your balance at request time (e.g. OpenCode returns HTTP 402 "billed from your balance" for certain models marked free in the listing). The extension trusts the provider's catalog data; if a call fails with 402, switch to another model from the `free-*` catalog or top up the provider balance. There is no universal client-side way to distinguish "truly free" from "free in catalog only" without actually calling the model.
+- The `modelsdev-v2` adapter marks a model free only when both `cost.text.input.price === 0` AND `cost.text.output.price === 0`, plus a `freeByName` flag when `"-free"` appears in id or name. Even so, some providers may bill from your balance at request time (e.g. OpenCode returns HTTP 429 `FreeUsageLimitError` when the free tier is exhausted, or HTTP 402 "billed from your balance" for certain models marked free in the listing). The extension trusts the provider's catalog data for listing purposes; if a call fails with 402/429, switch to another model from the `free-*` catalog or top up the provider balance. There is no universal client-side way to distinguish "truly free" from "free in catalog only" without actually calling the model.
 
 ## Tests
 

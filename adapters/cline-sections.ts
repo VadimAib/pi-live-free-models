@@ -3,8 +3,8 @@
 // (unauthenticated in practice). Four sections: recommended / free /
 // clinePass / clineCloud. Only the `free` section (cline-free/* ids [141])
 // is the free signal.
-// Role of the profile is catalog-only (D5): the engine must NOT register
-// these models as callable - free Cline usage is IDE/CLI-only [138][141].
+// Profile role is `register` (D5): synced via /live refresh, but free Cline models
+// are IDE/CLI-only, not callable via the Pi API [138][141].
 // Pure data in -> data out.
 
 import type { Adapter, FreeModelHit } from "../lib/types.ts";

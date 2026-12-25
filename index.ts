@@ -162,7 +162,7 @@ export default async function (pi: ExtensionAPI) {
   const syncStale = async (signal?: AbortSignal) => {
     const results: SyncResult[] = [];
     for (const p of profiles) {
-      if (p.role !== "register") continue; // catalog-only (cline) never syncs here
+      if (p.role !== "register") continue; // only register-role profiles are synced here
       if (!isEnabled(p)) continue;
       if (!p.catalog || p.catalog.endpoint === null) continue; // b-channel driven (gemini [89])
       if (engine.channelStale(p)) results.push(await syncOne(p, signal));

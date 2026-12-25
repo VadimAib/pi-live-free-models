@@ -9,7 +9,7 @@ A free-model source bundled with the extension, described by one JSON profile an
 _Avoid_: model source, endpoint, API
 
 **Provider role**:
-Whether a provider is `register` (passed to `pi.registerProvider()`) or `catalog-only` (listed in `/live status` but never registered). Cline is the only `catalog-only` provider.
+Whether a provider is `register` (passed to `pi.registerProvider()`) or `catalog-only` (listed in `/live status` but never registered). No provider is currently `catalog-only`; Cline was promoted to `register` (see `profiles/cline.json`).
 _Avoid_: registration mode, role type
 
 **Tier**:

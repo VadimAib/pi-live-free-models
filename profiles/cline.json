@@ -4,9 +4,10 @@
   "name": "Cline",
   "role": "register",
   "tiers": ["G1"],
+  "c1Pending": false,
   "api": "openai-completions",
   "baseUrl": "https://api.cline.bot/api/v1",
-  "credential": { "optional": true },
+  "credential": { "env": "CLINE_API_KEY", "authJson": "cline", "optional": true },
   "catalog": {
     "adapter": "cline-sections",
     "endpoint": "https://api.cline.bot/api/v1/ai/cline/recommended-models",

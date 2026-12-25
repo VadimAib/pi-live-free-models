@@ -28,8 +28,6 @@ pi-free-catalog/
 │   └── 429-observer.ts   adapter C (empirical-429 observer for Kilo)
 ├── profiles/*.json       10 D2 profiles: openrouter, kilo, opencode, agnes, groq,
 │                         cline, infron, pollinations, nvidia-nim, gemini
-├── .dev/fixtures/        test fixtures — local only, not shipped
-└── .dev/test/           node --test suites — local only, not shipped
 ```
 
 ## How to run
@@ -136,10 +134,3 @@ unverified-tier line for OpenCode.
 ## Known limitations
 
 - The `modelsdev-v2` adapter marks a model free only when both `cost.text.input.price === 0` AND `cost.text.output.price === 0`, plus a `freeByName` flag when `"-free"` appears in id or name. Even so, some providers may bill from your balance at request time (e.g. OpenCode returns HTTP 429 `FreeUsageLimitError` when the free tier is exhausted, or HTTP 402 "billed from your balance" for certain models marked free in the listing). The extension trusts the provider's catalog data for listing purposes; if a call fails with 402/429, switch to another model from the `free-*` catalog or top up the provider balance. There is no universal client-side way to distinguish "truly free" from "free in catalog only" without actually calling the model.
-
-## Tests
-
-```bash
-node --test --experimental-strip-types .dev/test/*.test.ts
-```
-(18 tests, Node built-in runner; zero npm dependencies per D11.)

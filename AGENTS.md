@@ -19,14 +19,12 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 | `lib/engine.ts` | Sync engine: HTTP hygiene, snapshot/state I/O, mapping, B channel |
 | `adapters/` | D2 parsers (pure data in/out, no side effects) |
 | `profiles/*.json` | 10 D2 profiles (data, not code — do not hand-edit) |
-| `.dev/fixtures/` | Test fixtures (do not touch) — local only, not shipped |
-| `.dev/test/` | `node --test` suites, zero deps — local only, not shipped |
 | `.dev/` | Dev workspace — gitignored, not shipped |
 
 ## Architecture decisions applied (pre-publish cleanup)
 
 - **Removed bundled snapshot** (`snapshot-2026-12-25.json` deleted): D1 simplified — no offline startup seed; catalog loads from network on first sync. Runtime `catalog-snapshot.json` is still written under the agent dir after every sync (D10).
-- **Removed `.dev/` migration rudiments**: `.dev/decisions.md`, `.dev/STATE.md`, `.dev/adr/`, `.dev/scratch/`, `.dev/GLOSSARY.md` deleted. `.dev/` now contains only `fixtures/`, `test/` (local only, not shipped).
+- **Removed `.dev/` migration rudiments**: migration scratch files deleted. `.dev/` is gitignored and not shipped.
 - **Doc consistency**: Cline role is `register` everywhere (was `catalog-only`); `AGENTS.md` ↔ `README.md` cross-linked.
 - **Commit history cleaned**: all commits re-authored as `pi-free-catalog <pi-free-catalog@localhost>`; personal email removed from history.
 
@@ -39,7 +37,6 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 | `/live off` | Disable all `free-*` providers (persisted in overlay) |
 | `/live on` | Re-enable, re-register, sync |
 
-Run tests: `node --test --experimental-strip-types .dev/test/*.test.ts`
 
 ## Open items
 

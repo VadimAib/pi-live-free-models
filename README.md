@@ -132,6 +132,8 @@ unverified-tier line for OpenCode.
 - `pollinations`: dropped broken `?free=true&agent=true` query (API returned empty `data`); free models detected via `paid_only: false` with zero pricing
 - `opencode`: adapter now parses `models.dev v2` `data` array (not just `models`)
 - `nvidia-nim`: uses B-channel (modelgrep/freellm) only; no direct HTTP to NVIDIA API, since listing has no free flag [86]
+- `infron`: free models detected via `price-zero` signal using `min_prompt_price`/`min_completion_price` flat fields (34 free models); requires `INFRON_API_KEY` + G2 $5 balance precondition [137]
+- `cline`: promoted from `catalog-only` to `register` — syncs via `/live refresh` (cline-free/* section) [141]
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
 
 ## Tests

@@ -25,6 +25,18 @@ const isZero = (v: unknown): boolean =>
   v === "0" || v === 0 || (typeof v === "string" && v === "0.0");
 const isSentinel = (v: unknown): boolean => v === "-1" || v === -1;
 
+/** true when the model carries any non-zero price field (pollinations-style pricing objects too) */
+function hasPricing(m: OpenAiModel): boolean {
+  const p = m.pricing;
+  if (!p || typeof p !== "object") return false;
+  for (const v of Object.values(p)) {
+    if (v === undefined || v === null) continue;
+    const n = Number(v);
+    if (!Number.isNaN(n) && n > 0) return true;
+  }
+  return false;
+}
+
 // OpenRouter/Kilo convention: -1 = dynamic router, EXCLUDE [85][134]
 function hasSentinelPricing(m: OpenAiModel): boolean {
   const p = m.pricing;
@@ -41,7 +53,7 @@ function isFreeNative(profile: { freeSignals: string[] }, m: OpenAiModel): boole
     if (s.startsWith("suffix:") && m.id.endsWith(s.slice("suffix:".length))) return true;
   }
   if (signals.includes("isFree") && m.isFree === true) return true;
-  if (signals.includes("paid-only-false") && m.paid_only === false) return true;
+  if (signals.includes("paid-only-false") && m.paid_only === false && !hasPricing(m)) return true;
   return false;
 }
 

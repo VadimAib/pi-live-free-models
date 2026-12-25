@@ -6,6 +6,7 @@
 import {
   mkdir,
   readFile,
+  readdir,
   rename,
   writeFile,
 } from "node:fs/promises";
@@ -53,10 +54,20 @@ export function pkgDir(): string {
   return dirname(fileURLToPath(new URL(".", import.meta.url)));
 }
 
-export function bundledSnapshotPath(): string {
+export async function bundledSnapshotPath(): Promise<string | undefined> {
   // D1: dated bundled snapshot; the newest snapshot-*.json in the package dir.
-  // Skeleton: fixed 2026-12-25 seed; a release job bumps the date.
-  return resolve(pkgDir(), "snapshot-2026-12-25.json");
+  // Release job adds snapshot-YYYY-MM-DD.json; engine picks the latest automatically.
+  try {
+    const entries = await readdir(pkgDir());
+    const snapshots = entries
+      .filter((name) => /^snapshot-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+      .sort()
+      .reverse();
+    if (snapshots.length === 0) return undefined;
+    return resolve(pkgDir(), snapshots[0]);
+  } catch {
+    return undefined;
+  }
 }
 
 const overlayPath = () => join(stateDir(), "overlay.json");
@@ -90,7 +101,11 @@ export async function saveOverlay(overlay: Overlay): Promise<void> {
 
 /** D1: offline startup source. Prefer the agent-dir snapshot, fall back to the bundled seed. */
 export async function loadSnapshot(): Promise<CatalogSnapshot | undefined> {
-  for (const p of [snapshotPath(), bundledSnapshotPath()]) {
+  const bundled = await bundledSnapshotPath();
+  const candidates = [snapshotPath(), bundled].filter(
+    (p): p is string => p !== undefined
+  );
+  for (const p of candidates) {
     try {
       const text = await readFile(p, "utf8");
       const parsed = JSON.parse(text) as CatalogSnapshot;

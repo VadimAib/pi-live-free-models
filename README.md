@@ -137,6 +137,10 @@ unverified-tier line for OpenCode.
 - `/live on`: now enables all G2 opt-in providers (e.g. Infron) automatically; precondition shown in `/live status` [137]
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
 
+## Known limitations
+
+- Some providers may report `price: 0` in their catalog API but bill from your balance at request time (e.g. OpenCode returns HTTP 402 "billed from your balance" for certain models marked free in the listing). The extension trusts the provider's catalog data; if a call fails with 402, switch to another model from the `free-*` catalog or top up the provider balance. There is no universal client-side way to distinguish "truly free" from "free in catalog only" without actually calling the model.
+
 ## Tests
 
 ```bash

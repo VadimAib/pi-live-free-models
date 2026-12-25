@@ -22,6 +22,7 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 | `snapshot-2026-12-25.json` | Bundled dated snapshot (D1 offline startup seed) |
 | `.dev/spec-v0.md` | Full implementation spec (D2 profiles, D7/D8/D10/D12 details, test plan) |
 | `.dev/decisions.md` | Decisions D1–D14 |
+| `.dev/GLOSSARY.md` | Domain glossary (tracked exception to `.dev/` gitignore) |
 | `.dev/STATE.md` | Open decisions and analysis gaps |
 | `.dev/` | Dev workspace (specs, decisions, state) — gitignored, not shipped |
 

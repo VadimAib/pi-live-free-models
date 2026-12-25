@@ -15,7 +15,7 @@
     "maxStalenessHours": 24
   },
   "freeFilter": { "mode": "native" },
-  "freeSignals": ["suffix:free"],
+  "freeSignals": ["price-zero", "suffix:free"],
   "quotas": [
     { "class": "reset-daily", "limit": 1000, "unit": "req/day/team", "resetUtc": "00:00" }
   ],

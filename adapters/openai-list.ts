@@ -48,6 +48,9 @@ function isFreeNative(profile: { freeSignals: string[] }, m: OpenAiModel): boole
   if (signals.includes("price-zero")) {
     const p = m.pricing;
     if (p && isZero(p.prompt) && isZero(p.completion)) return true;
+    // Infron-style flat price fields on the model object [137]
+    if (isZero((m as Record<string, unknown>).min_prompt_price) &&
+        isZero((m as Record<string, unknown>).min_completion_price)) return true;
   }
   for (const s of signals) {
     if (s.startsWith("suffix:") && m.id.endsWith(s.slice("suffix:".length))) return true;

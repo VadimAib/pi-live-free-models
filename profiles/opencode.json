@@ -13,7 +13,7 @@
     "endpoint": "https://opencode.ai/inference/v1/models",
     "auth": "none",
     "maxStalenessHours": 4,
-    "extra": { "freeCostPath": "cost.text.input.price" }
+    "extra": { "freeCostPath": "cost.text.input.price", "freeExclude": ["qwen3.8-omni-flash"] }
   },
   "freeFilter": { "mode": "native" },
   "freeSignals": ["price-zero"],

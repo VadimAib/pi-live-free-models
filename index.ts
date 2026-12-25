@@ -1,10 +1,10 @@
-// pi-free-catalog — extension entry point (spec-v0; decisions D1-D14).
+// pi-live-free-models — extension entry point (spec-v0; decisions D1-D14).
 //
 // D1  : in-memory registerProvider + refreshModels, no models.json writes
 // D8  : event-driven only (no timers); refreshModels serves the cache
-// D10 : state under <agent-dir>/extensions/pi-free-catalog/
+// D10 : state under <agent-dir>/extensions/pi-live-free-models/
 // D12 : /live refresh|status|off|on, notify-only, print/json-safe
-// D14 : package name pi-free-catalog
+// D14 : package name pi-live-free-models
 //
 // Zero runtime dependencies (D11): node:* + host APIs only.
 
@@ -49,7 +49,7 @@ async function loadProfiles(): Promise<Profile[]> {
       out.push(JSON.parse(text) as Profile);
     } catch (err) {
       // a broken profile must not kill the extension (D1: never block startup)
-      console.error(`pi-free-catalog: bad profile ${ent.name}: ${String(err)}`);
+      console.error(`pi-live-free-models: bad profile ${ent.name}: ${String(err)}`);
     }
   }
   return out;
@@ -86,7 +86,7 @@ export default async function (pi: ExtensionAPI) {
   for (const p of profiles) {
     if (p.role !== "register" || !p.catalog || p.catalog.endpoint === null) continue;
     if (!(p.catalog.adapter in adapters)) {
-      console.error(`pi-free-catalog: profile ${p.id} declares adapter "${p.catalog.adapter}" which is not registered; provider will not sync`);
+      console.error(`pi-live-free-models: profile ${p.id} declares adapter "${p.catalog.adapter}" which is not registered; provider will not sync`);
     }
   }
 
@@ -188,7 +188,7 @@ export default async function (pi: ExtensionAPI) {
       engine.mergeBChannelChannels(b.channels);
       await saveSnapshot(engine.snapshotForWrite());
     } catch (err) {
-      console.error(`pi-free-catalog: b-channel failed: ${String(err)}`);
+      console.error(`pi-live-free-models: b-channel failed: ${String(err)}`);
     }
     return forced.filter((r) => r.status === "fulfilled").map((r) => r.value);
   };
@@ -211,7 +211,7 @@ export default async function (pi: ExtensionAPI) {
     void syncStale(ctx.signal).then(async (results) => {
       await saveQuotaState(engine.quota);
       const ok = results.filter((r) => r.ok).length;
-      notify(`pi-free-catalog: background sync ${ok}/${results.length || 0} channels ok`, "info");
+      notify(`pi-live-free-models: background sync ${ok}/${results.length || 0} channels ok`, "info");
     });
   });
 
@@ -266,7 +266,7 @@ export default async function (pi: ExtensionAPI) {
   // ------------------------------------------------- D12: /live commands
 
   pi.registerCommand("live", {
-    description: "pi-free-catalog: /live refresh|status|off|on (D12)",
+    description: "pi-live-free-models: /live refresh|status|off|on (D12)",
     getArgumentCompletions: (prefix: string) =>
       ["refresh", "status", "off", "on"].filter((a) => a.startsWith(prefix ?? "")).map((v) => ({ value: v, label: v })),
     handler: async (args, ctx) => {
@@ -280,12 +280,12 @@ export default async function (pi: ExtensionAPI) {
           const notify = ctx.ui.notify.bind(ctx.ui);
           const results = await syncAll(ctx.signal);
           const lines = results.map((r) => `${r.channel} ${r.ok ? "ok" : "FAIL"} ${r.models} free ${r.error ?? ""}`.trim());
-          notify(`pi-free-catalog: ${results.filter((r) => r.ok).length}/${results.length} channels ok\n${lines.join("\n")}`, "info");
+          notify(`pi-live-free-models: ${results.filter((r) => r.ok).length}/${results.length} channels ok\n${lines.join("\n")}`, "info");
           return;
         }
         case "status": {
           const lines = engine.statusLines(profiles);
-          ctx.ui.notify(`pi-free-catalog status (${SCHEMA_VERSION}):\n${lines.join("\n")}`, "info");
+          ctx.ui.notify(`pi-live-free-models status (${SCHEMA_VERSION}):\n${lines.join("\n")}`, "info");
           return;
         }
         case "off": {
@@ -296,8 +296,8 @@ export default async function (pi: ExtensionAPI) {
           unregisterAll();
           notify(
             active?.startsWith(NS)
-              ? `pi-free-catalog: OFF - active model ${active} is being disabled; switch via /model first (D12 edge)`
-              : "pi-free-catalog: OFF - all free-* providers unregistered (persisted in overlay.json)",
+              ? `pi-live-free-models: OFF - active model ${active} is being disabled; switch via /model first (D12 edge)`
+              : "pi-live-free-models: OFF - all free-* providers unregistered (persisted in overlay.json)",
             "warning",
           );
           return;
@@ -317,11 +317,11 @@ export default async function (pi: ExtensionAPI) {
           await saveOverlay(overlay);
           registerAll();
           await syncStale(ctx.signal);
-          notify(`pi-free-catalog: ON - ${registered.length} providers registered + sync done`, "info");
+          notify(`pi-live-free-models: ON - ${registered.length} providers registered + sync done`, "info");
           return;
         }
         default:
-          ctx.ui.notify(`pi-free-catalog: unknown subcommand "${sub}" - usage: /live refresh|status|off|on`, "error");
+          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on`, "error");
       }
     },
   });

@@ -1,4 +1,4 @@
-// pi-free-catalog engine (spec-v0 sections 2-4, 6).
+// pi-live-free-models engine (spec-v0 sections 2-4, 6).
 // Zero runtime dependencies (D11): node:* + global fetch only.
 // The engine owns HTTP hygiene (D8), snapshot/state I/O (D10) and
 // ProviderModelConfig mapping; adapters stay pure data (D2).
@@ -37,10 +37,10 @@ export const B_CHANNEL_VENDOR_MAP: Record<string, string> = {
 
 // ---------------------------------------------------------------- paths
 
-/** D10: <agent-dir>/extensions/pi-free-catalog (agent-dir = $PI_CODING_AGENT_DIR ?? ~/.pi/agent [64]) */
+/** D10: <agent-dir>/extensions/pi-live-free-models (agent-dir = $PI_CODING_AGENT_DIR ?? ~/.pi/agent [64]) */
 export function stateDir(): string {
   const agentDir = process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent");
-  return join(agentDir, "extensions", "pi-free-catalog");
+  return join(agentDir, "extensions", "pi-live-free-models");
 }
 
 /** Package root (parent of lib/). */

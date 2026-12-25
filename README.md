@@ -6,7 +6,7 @@ Auto-updating catalog of **free LLM models** for the Pi coding agent.
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
 
 **Decisions:** D1–D14.
-**Name:** `pi-free-catalog` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
+**Name:** `pi-live-free-models` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
 
 ## What it does
 
@@ -15,7 +15,7 @@ Registers free-model providers in-memory via `pi.registerProvider()` + `refreshM
 ## Structure
 
 ```
-pi-free-catalog/
+pi-live-free-models/
 ├── index.ts              extension factory: D1/D8 triggers, D12 /live commands
 ├── package.json          pi manifest, zero runtime dependencies (D11)
 ├── lib/

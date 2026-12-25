@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `pi-free-catalog` are documented in this file.
+All notable changes to `pi-live-free-models` are documented in this file.
 
 ## [1.0.1] — 2026-12-26
 
@@ -65,5 +65,5 @@ All notable changes to `pi-free-catalog` are documented in this file.
 ### Verified
 - E2E on real Pi session: `/live refresh` returns 9/9 channels ok; `opencode ok 10 free`; `/model` shows `free-opencode` models; `/live status` displays tier + quota lines. Publish blocker cleared.
 
-[0.0.1]: https://github.com/VadimAib/pi-free-catalog/releases/tag/v0.0.1
-[0.0.0]: https://github.com/VadimAib/pi-free-catalog/releases/tag/v0.0.0
+[0.0.1]: https://github.com/VadimAib/pi-live-free-models/releases/tag/v0.0.1
+[0.0.0]: https://github.com/VadimAib/pi-live-free-models/releases/tag/v0.0.0

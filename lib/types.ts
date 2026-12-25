@@ -1,4 +1,4 @@
-// pi-free-catalog — shared types (spec-v0, section 1.2)
+// pi-live-free-models — shared types (spec-v0, section 1.2)
 // Data-only: no Pi imports, no side effects (D2 contract).
 
 export type QuotaClass =

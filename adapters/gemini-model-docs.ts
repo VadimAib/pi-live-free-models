@@ -9,7 +9,8 @@
 // (from generativelanguage.googleapis.com/v1beta/models) is passed as raw.apiBody.
 // Pure data in -> data out (D2 contract).
 
-import type { Adapter, FreeModelHit } from "../lib/types.ts";
+import type { Adapter, FreeModelHit, ReasoningInfo } from "../lib/types.ts";
+import { safeReasoningLevel } from "../lib/types.ts";
 
 function stripTags(html: string): string {
   return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").trim();
@@ -83,6 +84,44 @@ function extractMaxOutput(html: string): number | null {
   return null;
 }
 
+/** Collect model ids with `thinking: true` from the Gemini Models API body.
+ *  API entries use names like "models/gemini-2.5-pro"; we strip the prefix. */
+function collectThinkingFromApiBody(apiBody: unknown): Set<string> {
+  const thinking = new Set<string>();
+  if (!apiBody || typeof apiBody !== "object") return thinking;
+  const models = (apiBody as Record<string, unknown>).models;
+  if (!Array.isArray(models)) return thinking;
+  for (const m of models) {
+    if (!m || typeof m !== "object") continue;
+    const mm = m as Record<string, unknown>;
+    const name = String(mm.name ?? "");
+    const id = name.replace(/^models\//, "");
+    if (mm.thinking === true && id) thinking.add(id);
+  }
+  return thinking;
+}
+
+/** Extract reasoning info from a Gemini doc page HTML.
+ *  Only explicit provider statements: "reasoning ... low/medium/high/max" or
+ *  "thinking enabled/supported". Never guesses from model id/name. */
+function extractReasoning(html: string): ReasoningInfo | undefined {
+  const text = stripTags(html);
+  // Explicit level declaration, e.g. "reasoning effort: high" or "thinking mode: medium"
+  const levelMatch = text.match(/\b(?:reasoning|thinking)\b[^\n]{0,100}?\b(low|medium|high|max)\b/i);
+  if (levelMatch) {
+    const level = safeReasoningLevel(levelMatch[1]);
+    if (level) return { level, maxTokens: undefined, source: "gemini-docs" };
+  }
+  // Fact of thinking support without a declared level
+  if (/\bthinking\b[^\n]{0,100}?(enabled|supported|available)/i.test(text)) {
+    return { level: undefined, maxTokens: undefined, source: "gemini-docs" };
+  }
+  return undefined;
+}
+
+export { extractReasoning as extractGeminiReasoning };
+export { collectThinkingFromApiBody };
+
 export const geminiModelDocs: Adapter = ({ profile, raw }) => {
   const data = raw as {
     apiBody?: unknown;
@@ -90,6 +129,7 @@ export const geminiModelDocs: Adapter = ({ profile, raw }) => {
   } | null;
 
   const modelDocs = data?.modelDocs ?? [];
+  const thinkingIds = collectThinkingFromApiBody(data?.apiBody);
   const hits: FreeModelHit[] = [];
   const seen = new Set<string>();
 
@@ -102,11 +142,20 @@ export const geminiModelDocs: Adapter = ({ profile, raw }) => {
     const contextWindow = extractContextWindow(html);
     const maxTokens = extractMaxOutput(html);
 
+    // HTML doc has priority; if it's silent but the API declared thinking, use that.
+    const reasoningFromDocs = extractReasoning(html);
+    const reasoning =
+      reasoningFromDocs ??
+      (thinkingIds.has(modelId)
+        ? { level: undefined, maxTokens: undefined, source: "gemini-api" }
+        : undefined);
+
     hits.push({
       id: modelId,
       name: modelId,
       contextWindow,
       maxTokens,
+      reasoning,
       flags: {
         geminiDocs: true,
         sourcePage: doc.url,

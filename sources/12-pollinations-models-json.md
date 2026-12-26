@@ -1,0 +1,9 @@
+- Category: Live API response (primary source, fetched from gen.pollinations.ai)
+- URL: https://gen.pollinations.ai/v1/models (docs: https://gen.pollinations.ai/docs)
+- Language: en
+- Key takeaways:
+  - Live `GET /v1/models` returned `{"object":"list","data":[...]}` with rich model objects. Every inspected entry carried `context_length` as an integer token count: `"context_length":400000` (openai/gpt-5.4-nano), `"context_length":1048576` (anthropic/claude-sonnet-5.6, google/gemini-helium, deepseek/deepseek-v4.1-flash-1214, etc.), `"context_length":1050000` (openai/gpt-6.3-astra), `"context_length":4194304` (subquadratic/subq-savant-1.4), `"context_length":524288` (tencent/hy4-flash, upstage/solar-mini-4-5), `"context_length":262144` (inclusionai/ling-3.2-air).
+  - Companion field: `top_provider.max_completion_tokens` (object under `top_provider`; e.g. `"top_provider":{"max_completion_tokens":null}` for most, `"top_provider":{"max_completion_tokens":131072}` for upstage/solar-mini-4-5, `"top_provider":{"max_completion_tokens":262144}` for z-ai/glm-5.4).
+  - Other fields: `id`, `object` ("model"), `created`, `owned_by`, `aliases`, `category`, `community`, `tags`, `title`, `description`, `input_modalities`, `output_modalities`, `required_safety`, `supported_endpoints`, `paid_only`, `pricing`, `capabilities`, `supported_parameters`, `tools`, `reasoning`, `max_reference_images`, `max_reference_videos`, `health`, `pricing_adjustments`, `pricing_dimensions`, `per_user_rpm`, `is_specialized`.
+## Relevance
+Primary JSON evidence for Pollinations' `context_length` field (top-level integer, tokens) and `top_provider.max_completion_tokens`. Mirrors OpenRouter's pattern (top-level `context_length` + `top_provider` block with `context_length`/`max_completion_tokens`). Useful reference for how a free-model aggregator reports context windows consistently across its catalog.

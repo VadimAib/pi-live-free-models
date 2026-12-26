@@ -1,0 +1,8 @@
+- Category: primary API response (live fetch)
+- URL: https://integrate.api.nvidia.com/v1/models/{model_id} (tested: /nvidia/nemotron-3.5-super-vl-120b-a12b, /nvidia/nemotron-3.5-bolt-e4b, /google/gemma-3-12b-it)
+- Language: English (JSON)
+- Key takeaways:
+  - Per-model detail endpoint exists and returns 200 OK, but payload is minimal: only {"id","object","created","owned_by"}.
+  - No context_window, no model_type, no supports_*, no supported_endpoints, no description, no parameters — nothing beyond the 4 base fields.
+  - Tested on a model that HAD context_window in the list (nemotron-3.5-super-vl-120b-a12b) and two that did not (bolt-e4b, gemma-3-12b-it): all three return identical minimal 4-field payloads.
+- Relevance: Confirms the detail endpoint does NOT surface context_window either, so there is no integrate.api.nvidia.com endpoint that yields context_window for every model. The list endpoint's sparse context_window (2/33) is the best the API offers.

@@ -100,6 +100,28 @@ export interface AdapterInput {
   raw: unknown;
 }
 
+/** Диапазон уровней мышления, подтверждённый провайдером напрямую. */
+export type ReasoningLevel = "none" | "low" | "medium" | "high" | "max";
+
+/** Проверяет, что строка — допустимый уровень мышления. Не доверяет незнакомым значениям из HTML/API. */
+export function safeReasoningLevel(v: unknown): ReasoningLevel | undefined {
+  if (typeof v === "string") {
+    const lv = v.toLowerCase();
+    if (lv === "none" || lv === "low" || lv === "medium" || lv === "high" || lv === "max") return lv;
+  }
+  return undefined;
+}
+
+/** Информация о мышлении модели — только провайдер-сигналы, без угадываний по id. */
+export interface ReasoningInfo {
+  /** Уровень мышления, если провайдер указал его явно. иначе отсутствует/undefined. */
+  level?: ReasoningLevel;
+  /** Декларированный провайдером лимит thinking-токенов (если есть в API). */
+  maxTokens?: number;
+  /** Источник данных: имя поля в ответе провайдера, например "reasoning_effort", "supports_thinking". */
+  source: string;
+}
+
 export interface FreeModelHit {
   id: string;
   name?: string;
@@ -108,7 +130,8 @@ export interface FreeModelHit {
   output?: string[];
   contextWindow?: number;
   maxTokens?: number;
-  reasoning?: boolean;
+  /** Provider-confirmed reasoning level; absent when the provider did not report it. */
+  reasoning?: ReasoningInfo;
   flags?: Record<string, unknown>;
 }
 
@@ -118,7 +141,8 @@ export type Adapter = (input: AdapterInput) => FreeModelHit[];
 export interface ProviderModelEntry {
   id: string;
   name: string;
-  reasoning: boolean;
+  /** Provider-confirmed reasoning level; absent when the provider did not report it. */
+  reasoning?: ReasoningInfo;
   input: string[];
   cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
   /** Real context window reported by the provider API, or null when unknown. Never a hardcoded default. */
@@ -147,12 +171,17 @@ export interface Overlay {
   enabled: boolean;
   /** D15: reveal image/video-generation-only models in /model (default false) */
   showImageVideoModels?: boolean;
+  /** D16: hide models below this reasoning level in /model (undefined = no filter).
+   *  Models with unknown reasoning level are always hidden when this is set. */
+  reasoningMinLevel?: "low" | "medium" | "high" | "max";
   providers?: Record<
     string,
     {
       enabled?: boolean;
       showQuotas?: boolean;
       pollOverrideHours?: number;
+      /** Per-provider override of overlay.reasoningMinLevel */
+      reasoningMinLevel?: "low" | "medium" | "high" | "max";
     }
   >;
 }

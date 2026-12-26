@@ -1,0 +1,12 @@
+- Category: primary API response (live fetch)
+- URL: https://integrate.api.nvidia.com/v1/models
+- Language: English (JSON)
+- Key takeaways:
+  - This IS the JSON catalog endpoint that returns ALL NVIDIA NIM models (not just 2). Response shape: {"object":"list","data":[...]} with 33 model entries.
+  - Each entry minimally has: id, object ("model"), created (735790403), owned_by.
+  - context_window is NOT present for all models. It appears on only 2 of 33 entries:
+    - moonshotai/kimi-k3.1-pro: context_window 1048576 (1M tokens), model_type "vlm", supports_structured_output/thinking/tools all true
+    - qwen/qwen4-35b-a3b: context_window 1048576 (1M tokens), model_type "vlm", supports_structured_output/thinking/tools all true
+  - A few entries also carry supported_endpoints (e.g. nvidia/nemotron-3.5-decision-8b and perplexity-ai/pplx-decider-v1.3 list ["/v1/decisions","/v1/systemone"]).
+  - The great majority of models (31 of 33) have NO context_window field in this list response.
+- Relevance: Directly answers whether a JSON endpoint returns ALL models with context_window. YES for "all models" (33 returned), NO for "context_window for all models" (only 2 include it, both 1,048,576 = 1M). This is the definitive catalog list endpoint for the Pi free-catalog extension.

@@ -1,0 +1,9 @@
+- Category: server-side rendered HTML page (live fetch rendered to markdown)
+- URL: https://build.nvidia.com/models
+- Language: English
+- Key takeaways:
+  - The /models page IS server-side rendered: the fetch returned the full model listing (owner, model name, one-line description, "Free Endpoint"/"Downloadable" tags), not a JS shell.
+  - Page is paginated: footer shows "Items per page ... of 4 pages" (4 pages total).
+  - Page 1 contains ~20 models including microsoft/trellis.2, nvidia/nemotron-3.5-decision-8b, qwen/qwen4-35b-a3b, thinkingmachines/inkling-2-mini/small, perplexity-ai/pplx-decider-v1-3, nvidia/nemotron-3.5-rerank-1b/8b, nvidia/nemotron-3.5-embed-1b/8b, nvidia/nemotron-transcribe, nvidia/nemotron-3.5-parse, nvidia/nemotron-3.5-bolt-e4b, nvidia/nemotron-3.5-super-vl-120b-a12b, minimaxai/minimax-m3.1-flash, ipd/rfd4-proteina, black-forest-labs/flux-3-image-klein, stepfun-ai/step-5-preview, nvidia/kumo-tabular/relational, nvidia/body-pose, z-ai/glm-5-3-flash.
+  - Some descriptions embed context info as plain text (e.g. kimi-k3.1-pro "3T-class open model with 1M-token context"; step-5-preview "with 1M context"), but this is unstructured prose, not a data field.
+- Relevance: Confirms build.nvidia.com/models is the public catalog listing (paginated, 4 pages) but context window is only hinted at in description prose on some models; it is not a structured per-model field on this page.

@@ -8,10 +8,11 @@
 //
 // Pure data in -> data out (D2 contract). No side effects.
 
-import type { Adapter, FreeModelHit } from "../lib/types.ts";
+import type { Adapter, FreeModelHit, ReasoningInfo } from "../lib/types.ts";
+import { safeReasoningLevel } from "../lib/types.ts";
 
 function stripTags(html: string): string {
-  return html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+  return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Parse a numeric value like "131,072" or "-" -> null when not a number. */
@@ -33,6 +34,23 @@ function isFreePrice(raw: string): boolean {
   // "ContactSales" or any actual price -> not free
   return false;
 }
+
+/** Extract reasoning level from a table cell.
+ *  Accepts explicit values like "low", "medium", "high", "max" or "none".
+ *  Returns undefined when the cell does not declare a recognized level. */
+function extractReasoningFromCell(raw: string): ReasoningInfo | undefined {
+  const cleaned = stripTags(raw).trim();
+  if (!cleaned) return undefined;
+  const level = safeReasoningLevel(cleaned);
+  if (level) return { level, maxTokens: undefined, source: "groq-docs-table" };
+  // Cells like "thinking: enabled" without a numeric level
+  if (/thinking\b/i.test(cleaned) && /\b(enabled|supported|available|yes|true)\b/i.test(cleaned)) {
+    return { level: undefined, maxTokens: undefined, source: "groq-docs-table" };
+  }
+  return undefined;
+}
+
+export { extractReasoningFromCell as extractGroqReasoningFromCell };
 
 export const groqDocsTable: Adapter = ({ profile, raw }) => {
   const html = typeof raw === "string" ? raw : "";
@@ -57,6 +75,9 @@ export const groqDocsTable: Adapter = ({ profile, raw }) => {
     );
     const priceCol = headers.findIndex(
       (h) => h.includes("price per 1m") || h.includes("price")
+    );
+    const reasoningCol = headers.findIndex(
+      (h) => h.includes("reasoning") || h.includes("thinking")
     );
 
     if (modelCol < 0) continue;
@@ -96,11 +117,18 @@ export const groqDocsTable: Adapter = ({ profile, raw }) => {
 
       const free = isFreePrice(priceRaw);
 
+      const reasoningRaw =
+        reasoningCol >= 0 && cells[reasoningCol]
+          ? cells[reasoningCol]
+          : "";
+      const reasoning = extractReasoningFromCell(reasoningRaw);
+
       hits.push({
         id: modelId,
         name: modelId,
         contextWindow,
         maxTokens,
+        reasoning,
         flags: {
           groqDocs: true,
           isFree: free,

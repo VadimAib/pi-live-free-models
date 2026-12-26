@@ -8,10 +8,11 @@
 // Engine fetches the pages and passes them as raw.modelDocs; the API body
 // (from /v1/models) is passed as raw.apiBody. Adapter is pure data in/out.
 
-import type { Adapter, FreeModelHit } from "../lib/types.ts";
+import type { Adapter, FreeModelHit, ReasoningInfo } from "../lib/types.ts";
+import { safeReasoningLevel } from "../lib/types.ts";
 
 function stripTags(html: string): string {
-  return html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+  return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /** Parse a numeric value like "512K", "1M", "65,536", "256K" -> number or null. */
@@ -87,6 +88,26 @@ function extractMaxOutput(html: string): number | null {
   return null;
 }
 
+/** Extract reasoning info from a doc page HTML.
+ *  Only explicit provider statements: "reasoning ... low/medium/high/max" or
+ *  "thinking enabled/supported". Never guesses from model id/name. */
+function extractReasoning(html: string): ReasoningInfo | undefined {
+  const text = stripTags(html);
+  // Explicit level declaration, e.g. "reasoning effort: high" or "thinking mode: medium"
+  const levelMatch = text.match(/\b(?:reasoning|thinking)\b[^\n]{0,100}?\b(low|medium|high|max)\b/i);
+  if (levelMatch) {
+    const level = safeReasoningLevel(levelMatch[1]);
+    if (level) return { level, maxTokens: undefined, source: "agnes-docs" };
+  }
+  // Fact of thinking support without a declared level
+  if (/\bthinking\b[^\n]{0,100}?(enabled|supported|available)/i.test(text)) {
+    return { level: undefined, maxTokens: undefined, source: "agnes-docs" };
+  }
+  return undefined;
+}
+
+export { extractReasoning as extractAgnesReasoning };
+
 export const agnesModelDocs: Adapter = ({ profile, raw }) => {
   const data = raw as {
     apiBody?: unknown;
@@ -112,6 +133,7 @@ export const agnesModelDocs: Adapter = ({ profile, raw }) => {
       name: modelId,
       contextWindow,
       maxTokens,
+      reasoning: extractReasoning(html),
       flags: {
         agnesDocs: true,
         isFree,

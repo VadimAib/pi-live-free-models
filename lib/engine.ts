@@ -19,6 +19,7 @@ import type {
   Profile,
   ProviderModelEntry,
   QuotaState,
+  safeReasoningLevel,
 } from "./types.ts";
 import { DEFAULT_QUOTA_STATE, SCHEMA_VERSION } from "./types.ts";
 
@@ -263,7 +264,7 @@ export function toProviderModel(h: {
     cost: { ...ZERO_COST },
     contextWindow: h.contextWindow ?? null,
     maxTokens: h.maxTokens ?? null,
-    reasoning: h.reasoning ?? false,
+    reasoning: h.reasoning,
     flags: {
       ...flags,
       ...(h.contextWindow === undefined ? { contextWindowEstimated: true } : {}),
@@ -274,6 +275,21 @@ export function toProviderModel(h: {
 
 /** D15: image/video-generation-only model families (id-based fallback hint). */
 const IMAGE_VIDEO_ID_HINTS = /dall.e|midjourney|stable.?diffusion|flux|imagen|ideogram|recraft|sora|runway|pika|luma|kling|hailuo|veo|gen-?[12]|text.to.image|text.to.video|t2i|t2v|image.gen|video.gen|\bvideo\b|\bimage\b/;
+
+/** Order of reasoning levels for comparison: none < low < medium < high < max. */
+const REASONING_RANK: Record<string, number> = {
+  none: 0,
+  low: 1,
+  medium: 2,
+  high: 3,
+  max: 4,
+};
+
+/** Effective reasoningMinLevel for a provider: per-provider override wins over global. */
+function effectiveReasoningMinLevel(overlay: Overlay, providerId: string): "low" | "medium" | "high" | "max" | undefined {
+  const per = overlay.providers?.[providerId];
+  return per?.reasoningMinLevel ?? overlay.reasoningMinLevel;
+}
 
 /** D15: true when the entry is solely an image/video generator (no text chat). */
 export function isImageVideoOnly(entry: ProviderModelEntry): boolean {
@@ -372,11 +388,27 @@ export class Engine {
 
   /** D1: what refreshModels serves — in-memory cache, NO network.
    *  Image/video-generation-only models are filtered out unless the overlay
-   *  opts into showing them (D15). The full list stays in the snapshot. */
+   *  opts into showing them (D15). Models below reasoningMinLevel are
+   *  filtered out when the overlay sets it (D16). The full list stays in
+   *  the snapshot. */
   modelsFor(providerId: string): ProviderModelEntry[] {
-    const all = this.snapshot.providers[providerId] ?? [];
-    if (this.overlay.showImageVideoModels) return all;
-    return all.filter((e) => !isImageVideoOnly(e));
+    let all = this.snapshot.providers[providerId] ?? [];
+    if (this.overlay.showImageVideoModels) {
+      // keep all, but still apply reasoning filter below
+    } else {
+      all = all.filter((e) => !isImageVideoOnly(e));
+    }
+    const minLevel = effectiveReasoningMinLevel(this.overlay, providerId);
+    if (minLevel) {
+      const minRank = REASONING_RANK[minLevel];
+      all = all.filter((e) => {
+        const r = e.reasoning?.level;
+        if (!r) return false; // unknown level -> hidden when filter is active
+        const rank = REASONING_RANK[r];
+        return rank !== undefined && rank >= minRank;
+      });
+    }
+    return all;
   }
 
   /** expose the mutable snapshot for persistence (D10 atomic write) */
@@ -548,6 +580,16 @@ export class Engine {
         const all = this.snapshot.providers[p.providerId] ?? [];
         const hidden = all.filter((e) => isImageVideoOnly(e)).length;
         if (hidden > 0) line += ` [${hidden} image/video hidden]`;
+        const reasoningModels = all.filter((e) => e.reasoning?.level);
+        if (reasoningModels.length > 0) {
+          const byLevel: Record<string, number> = {};
+          for (const e of reasoningModels) {
+            const lvl = e.reasoning!.level!;
+            byLevel[lvl] = (byLevel[lvl] ?? 0) + 1;
+          }
+          const detail = Object.entries(byLevel).map(([l, c]) => `${l}: ${c}`).join(", ");
+          line += ` [reasoning: ${reasoningModels.length} (${detail})]`;
+        }
       }
       if (p.c1Pending) line += " [C1 pending: tier unverified]";
       lines.push(line);
@@ -629,6 +671,16 @@ export async function syncBChannel(signal?: AbortSignal): Promise<{ providers: R
         name: String(m.name ?? m.id ?? m.model),
         contextWindow: typeof m.contextWindow === "number" ? m.contextWindow : typeof m.context === "number" ? m.context : undefined,
         maxTokens: typeof m.maxTokens === "number" ? m.maxTokens : undefined,
+        reasoning: (() => {
+          const effort = safeReasoningLevel(m.reasoning_effort ?? m.reasoning);
+          if (effort) return { level: effort, maxTokens: undefined, source: "reasoning_effort" };
+          if (m.reasoning_effort !== undefined || m.reasoning !== undefined) {
+            return { level: undefined, maxTokens: undefined, source: "reasoning_effort" };
+          }
+          if (m.supports_thinking === true) return { level: undefined, maxTokens: undefined, source: "supports_thinking" };
+          if (m.supports_thinking === false) return { level: "none", maxTokens: undefined, source: "supports_thinking" };
+          return undefined;
+        })(),
         flags: { thirdPartyFlag: s.id, free: true },
       }, { id: s.id, providerId: "b-channel", name: s.id, role: "register", tiers: [], catalog: { adapter: "b-channel", endpoint: s.url, auth: "none", maxStalenessHours: 1 }, freeFilter: { mode: "b-channel" }, freeSignals: ["third-party-flag"], quotas: [], source: `[${s.id}] [80][81][82]` } as Profile);
       const vendor = String(m.provider ?? m.vendor ?? m.maker ?? (Array.isArray(m.providers) ? m.providers[0] : undefined) ?? "unknown");

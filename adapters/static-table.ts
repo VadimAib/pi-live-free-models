@@ -6,12 +6,14 @@
 // Pure data in -> data out (D2 contract); trial-drift detection happens in
 // the engine by diffing flags.usdPerM against the previous snapshot [133].
 
-import type { Adapter, FreeModelHit } from "../lib/types.ts";
+import type { Adapter, FreeModelHit, ReasoningInfo, ReasoningLevel, safeReasoningLevel } from "../lib/types.ts";
 
 export interface ParsedTableRow {
   model: string;
   /** price per 1M tokens (USD) or null when non-numeric (ContactSales etc.) */
   usdPerM: number | null;
+  /** reasoning level declared in the table, if any */
+  reasoningLevel?: ReasoningLevel | undefined;
   raw: string;
 }
 
@@ -23,16 +25,20 @@ function norm(s: string): string {
 /** Minimal Markdown table parser: | a | b | c | rows.
  *  freeColumnName, when given, selects the price column by header name
  *  (exact or contains match, case-insensitive; e.g. "angel-user-trial"
- *  matches "Angel User Trial Price"). Falls back to column 1. */
+ *  matches "Angel User Trial Price"). Falls back to column 1.
+ *  reasoningColumnName, when given, selects the reasoning level column.
+ */
 export function parseMarkdownTable(
   text: string,
   freeColumnName?: string,
+  reasoningColumnName?: string,
 ): ParsedTableRow[] {
   const lines = text.split(/\r?\n/).filter((l) => l.trim().startsWith("|"));
   if (lines.length === 0) return [];
   // header = first row whose first cell looks like a model/name label
   let headerIdx = -1;
   let freeCol = 1; // default: second column
+  let reasoningCol: number | undefined;
   for (let i = 0; i < lines.length; i++) {
     const cells = lines[i].split("|").slice(1, -1).map((c) => c.trim());
     if (/^(model|name|id)$/i.test(cells[0] ?? "")) {
@@ -42,6 +48,12 @@ export function parseMarkdownTable(
         let idx = cells.findIndex((c) => norm(c) === want);
         if (idx < 0) idx = cells.findIndex((c) => norm(c).includes(want) || want.includes(norm(c)));
         if (idx >= 0) freeCol = idx;
+      }
+      if (reasoningColumnName) {
+        const want = norm(reasoningColumnName);
+        let idx = cells.findIndex((c) => norm(c) === want);
+        if (idx < 0) idx = cells.findIndex((c) => norm(c).includes(want) || want.includes(norm(c)));
+        if (idx >= 0) reasoningCol = idx;
       }
       break;
     }
@@ -61,7 +73,16 @@ export function parseMarkdownTable(
     let usd: number | null = null;
     const m = raw.replace(/,/g, "").match(/[\d.]+/);
     if (m && !/ContactSales/i.test(raw)) usd = Number.parseFloat(m[0]);
-    rows.push({ model, usdPerM: usd, raw });
+    let reasoningLevel: ReasoningLevel | undefined;
+    if (reasoningCol !== undefined) {
+      const reasoningRaw = cells[reasoningCol] ?? "";
+      const level = safeReasoningLevel(reasoningRaw);
+      if (level) reasoningLevel = level;
+      else if (/\bthinking\b/i.test(reasoningRaw) && /\b(enabled|supported|available|yes|true)\b/i.test(reasoningRaw)) {
+        reasoningLevel = undefined; // fact present, level unknown
+      }
+    }
+    rows.push({ model, usdPerM: usd, reasoningLevel, raw });
   }
   return rows;
 }
@@ -89,10 +110,11 @@ export const staticTable: Adapter = ({ profile, raw }) => {
     typeof raw === "string" ? raw : raw == null ? "" : JSON.stringify(raw);
   const source = /<table/i.test(text) ? htmlTableToLines(text) : text;
   const freeColumn = profile.freeFilter?.freeColumn ?? "angel-user-trial";
-  const rows = parseMarkdownTable(source, freeColumn);
+  const reasoningColumn = profile.freeFilter?.reasoningColumn;
+  const rows = parseMarkdownTable(source, freeColumn, reasoningColumn);
   // Group rows by model; a model is free only when EVERY billing row is $0
   // in the trial column ("trial column $0 across all three billing items" [133]).
-  const byModel = new Map<string, { ok: boolean }>();
+  const byModel = new Map<string, { ok: boolean; reasoningLevel?: ReasoningLevel | undefined }>();
   for (const row of rows) {
     let entry = byModel.get(row.model);
     if (!entry) {
@@ -100,13 +122,20 @@ export const staticTable: Adapter = ({ profile, raw }) => {
       byModel.set(row.model, entry);
     }
     if (row.usdPerM !== 0) entry.ok = false;
+    // Prefer an explicitly declared reasoning level when present.
+    if (row.reasoningLevel !== undefined) entry.reasoningLevel = row.reasoningLevel;
   }
   const hits: FreeModelHit[] = [];
   for (const [model, entry] of byModel) {
     if (!entry.ok) continue;
+    let reasoning: ReasoningInfo | undefined;
+    if (entry.reasoningLevel) {
+      reasoning = { level: entry.reasoningLevel, maxTokens: undefined, source: "static-table" };
+    }
     hits.push({
       id: model,
       name: `${model} (static table: ${freeColumn} $0)`,
+      reasoning,
       flags: {
         staticTable: true,
         freeColumn,

@@ -2,6 +2,33 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.3.0] — Unreleased
+
+### Added
+- D16: model reasoning levels defined only from direct provider signals — never guessed from model id/name
+- `ReasoningLevel`: `"none" | "low" | "medium" | "high" | "max"` in `lib/types.ts`
+- `ReasoningInfo`: `{ level?, maxTokens?, source }` with `source` naming the provider field (`reasoning_effort`, `supports_thinking`, `agnes-docs`, `gemini-docs`, `gemini-api`, `groq-docs-table`, `static-table`, `models-dev`)
+- `safeReasoningLevel()` validator — rejects unknown strings from HTML/API (e.g. `"ultra"`)
+- `openai-list` adapter: reads `reasoning_effort` / `supports_thinking` / `reasoning` from provider JSON
+- `modelsdev-v2` adapter: reads `reasoning_effort` / `reasoning` / `thinking` from catalog records
+- `agnes-model-docs` adapter: extracts reasoning level from Agnes wiki HTML (`source: "agnes-docs"`)
+- `gemini-model-docs` adapter: extracts reasoning level from Gemini docs HTML (`source: "gemini-docs"`); reads `thinking: true` from Gemini Models API body (`source: "gemini-api"`)
+- `groq-docs-table` adapter: extracts reasoning level from Groq docs table cells (`source: "groq-docs-table"`)
+- `static-table` adapter: reads `reasoningColumn` from profile `freeFilter`, extracts level from table column (`source: "static-table"`)
+- `lib/reasoning.test.ts` — 23 unit tests (node --test) covering all reasoning sources and filters
+- Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models below that level from `/model`; per-provider override via `overlay.providers[].reasoningMinLevel`
+- `/live status` shows `[reasoning: N (high: 1, medium: 2, …)]` per provider
+
+### Changed
+- `ProviderModelEntry.reasoning` and `FreeModelHit.reasoning` changed from `boolean` to `ReasoningInfo | undefined`; removed `?? false` default — absence means "provider did not report", not "confirmed no reasoning"
+- `package.json` version bumped to `1.3.0` (spec-v0 now covers D1-D16)
+
+### Fixed
+- `stripTags` in `agnes-model-docs`, `gemini-model-docs`, `groq-docs-table` replaces tags with spaces so adjacent words (e.g. `effort high`) don't merge
+
+### Removed
+- None
+
 ## [1.1.1] — Unreleased
 
 ### Fixed

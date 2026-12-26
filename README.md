@@ -5,7 +5,7 @@ Auto-updating catalog of **free LLM models** for the Pi coding agent.
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
 
-**Decisions:** D1–D14.
+**Decisions:** D1–D16.
 **Name:** `pi-live-free-models` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
 
 ## What it does
@@ -20,7 +20,8 @@ pi-live-free-models/
 ├── package.json          pi manifest, zero runtime dependencies (D11)
 ├── lib/
 │   ├── types.ts          Profile, Quota, Overlay, CatalogSnapshot, ProviderModelEntry schemas
-│   └── engine.ts         sync engine: HTTP hygiene, snapshot/state I/O, mapping, B-channel
+│   ├── engine.ts         sync engine: HTTP hygiene, snapshot/state I/O, mapping, B-channel
+│   └── reasoning.test.ts unit tests for reasoning levels (node --test)
 ├── adapters/             D2 parsers (pure data in/out, no side effects)
 │   ├── openai-list.ts    standard parser 1 (OpenRouter/Kiko/Pollinations/Infron)
 │   ├── modelsdev-v2.ts   standard parser 2 (OpenCode models.dev v2)
@@ -76,7 +77,7 @@ Commands (all `notify`-only, print/json-safe):
 | command | meaning |
 |---|---|
 | `/live refresh` | forced catalog sync of all enabled channels |
-| `/live status` | per-provider tier, last sync vs `maxStalenessHours`, D7 quota lines |
+| `/live status` | per-provider tier, last sync vs `maxStalenessHours`, D7 quota lines, D16 reasoning level counts per provider |
 | `/live off` | disable all `free-*` providers (persisted in overlay, immediate unregister) |
 | `/live on` | re-enable, re-register, sync (also enables all G2 opt-in providers such as Infron; precondition shown in `/live status`) |
 | `/live images on|off|status` | reveal/hide image/video-generation-only models (hidden by default; persisted in overlay) |
@@ -84,6 +85,22 @@ Commands (all `notify`-only, print/json-safe):
 **Default state:** all `free-*` providers are **enabled by default** after installation — free models appear in `/model` right away, no `/live on` required. `/live off` persists `enabled: false` in the overlay, so the next start respects it until you run `/live on`.
 
 Image/video-generation-only models (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling and similar) are **hidden from `/model` by default** — Pi is used for text generation, not image/video. Run `/live images on` to reveal them, `/live images off` to hide again, `/live images status` to see how many are hidden.
+
+## Model reasoning levels (D16)
+
+Reasoning levels are defined **only from direct provider signals** — never guessed from model id/name (no `r1`, `qwen3`, `o1` heuristics).
+
+| Source | `reasoning` value | Meaning |
+|---|---|---|
+| Provider says `reasoning_effort: high` | `{ level: "high", source: "reasoning_effort" }` | confirmed level |
+| Provider says `supports_thinking: true` | `{ level: undefined, source: "supports_thinking" } | thinking confirmed, level unknown |
+| Provider says `supports_thinking: false` | `{ level: "none", source: "supports_thinking" }` | confirmed no reasoning |
+| Provider docs say "thinking enabled" | `{ level: undefined, source: "agnes-docs" }` | fact confirmed, level unknown |
+| Nothing reported | field absent (`undefined`) | data not available — not "confirmed no reasoning" |
+
+Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models below that level from `/model`. Models with unknown level are also hidden when the filter is active. Per-provider override via `overlay.providers[].reasoningMinLevel`.
+
+`/live status` shows `[reasoning: N (high: 1, medium: 2, …)]` per provider.
 
 ## Vendors (profiles)
 
@@ -140,6 +157,7 @@ unverified-tier line for OpenCode.
 - `/live on`: now enables all G2 opt-in providers (e.g. Infron) automatically; precondition shown in `/live status` [137]
 - `images` subcommand added to `/live` (D15): image/video-generation-only models hidden by default via `overlay.showImageVideoModels`; `/live images on|off|status` toggles and persists it
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
+- **D16 (1.3.0):** reasoning levels from provider signals only; `reasoningMinLevel` overlay filter; `/live status` reasoning counts
 - **E2E on real Pi session:** verified — `/live refresh` returns 9/9 channels ok (`opencode ok 10 free`), `/model` surfaces `free-opencode` models, `/live status` shows tier + quota lines. Publish blocker cleared.
 
 ## Known limitations

@@ -3,7 +3,7 @@
 // Pollinations [135], NIM [86] - zero new code per vendor (D2 fact [148]).
 // Pure: data in -> data out; no registration, no state writes (D2 contract).
 
-import type { Adapter } from "../lib/types";
+import type { Adapter, ReasoningInfo } from "../lib/types";
 
 interface OpenAiModel {
   id: string;
@@ -92,11 +92,32 @@ export const openaiList: Adapter = ({ profile, raw }) => {
       if (!table.includes(m.id)) continue;
       flags.staticTable = true;
     }
+    const raw = m as Record<string, unknown>;
+    // reasoning_effort из схемы параметров провайдера (OpenAI-compatible): low | medium | high.
+    // Если провайдер объявил поддержку параметра, но не отдал конкретное значение — уровень неизвестен.
+    let reasoning: ReasoningInfo | undefined;
+    const supportedParams = Array.isArray(m.supported_parameters) ? m.supported_parameters : [];
+    if (supportedParams.includes("reasoning_effort")) {
+      const effort = raw.reasoning_effort as string | undefined;
+      if (effort === "low" || effort === "medium" || effort === "high") {
+        reasoning = { level: effort, maxTokens: undefined, source: "reasoning_effort" };
+      } else {
+        reasoning = { level: undefined, maxTokens: undefined, source: "reasoning_effort" };
+      }
+    }
+    // supports_thinking / reasoning как флаг наличия мышления (без уровня)
+    const thinking = raw.supports_thinking ?? raw.reasoning;
+    if (!reasoning && typeof thinking === "boolean") {
+      reasoning = thinking
+        ? { level: undefined, maxTokens: undefined, source: "supports_thinking" }
+        : { level: "none", maxTokens: undefined, source: "supports_thinking" };
+    }
     out.push({
       id: m.id,
       name: m.name ?? m.id,
       contextWindow: m.context_length ?? m.contextLength,
       maxTokens: m.max_completion_tokens,
+      reasoning,
       flags,
     });
   }

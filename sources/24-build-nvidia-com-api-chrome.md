@@ -1,0 +1,8 @@
+- Category: attempted endpoint (returns SPA shell, not data)
+- URL: https://build.nvidia.com/api/models, https://build.nvidia.com/_api/models, https://build.nvidia.com/api/v1/models, https://build.nvidia.com/api/catalog, https://build.nvidia.com/api/nvidia/models, https://build.nvidia.com/api/models/nvidia/nemotron-3.5-super-vl-120b-a12b
+- Language: English
+- Key takeaways:
+  - All build.nvidia.com/api/ and /_api/ candidate paths return the SPA chrome page ("NVIDIA NIM | Try NVIDIA NIM APIs") with a hint that the page renders its content with JavaScript; they do NOT return JSON model data.
+  - Model detail pages on build.nvidia.com (e.g. /nvidia/nemotron-3.5-super-vl-120b-a12b, /nvidia/nemotron-3.5-bolt-e4b, /moonshotai/kimi-k3.1-pro) likewise render only chrome via this fetcher — no static context_window in HTML.
+  - The actual working data API is on a different host: integrate.api.nvidia.com (see sources 21/22).
+- Relevance: Rules out build.nvidia.com/api/ as the catalog data source; establishes that context_window is not available in static build.nvidia.com HTML and must come from integrate.api.nvidia.com/v1/models (where it is sparse).

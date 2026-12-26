@@ -5,7 +5,7 @@
 // price:0 models bill from balance at request time (HTTP 402) [143][README].
 // Pure data in -> data out.
 
-import type { Adapter, FreeModelHit } from "../lib/types";
+import type { Adapter, FreeModelHit, ReasoningInfo, safeReasoningLevel } from "../lib/types";
 
 interface CostMap {
   [modality: string]: { [kind: string]: { price: number } };
@@ -67,11 +67,30 @@ export const modelsDevV2: Adapter = ({ profile, raw }) => {
     // since some free models (e.g. big-pickle, grok-code) lack it [143]
     const freeByName = isFreeByName(m);
     const flags: Record<string, unknown> = { modelsDev: true, price: 0, freeByName };
+
+    // models-dev v2 entries may carry reasoning_effort / reasoning / thinking directly.
+    const raw = m as Record<string, unknown>;
+    let reasoning: ReasoningInfo | undefined;
+    const effort = safeReasoningLevel(raw.reasoning_effort);
+    if (effort) {
+      reasoning = { level: effort, maxTokens: undefined, source: "reasoning_effort" };
+    } else if (raw.reasoning_effort !== undefined) {
+      reasoning = { level: undefined, maxTokens: undefined, source: "reasoning_effort" };
+    } else {
+      const thinking = raw.reasoning ?? raw.thinking;
+      if (typeof thinking === "boolean") {
+        reasoning = thinking
+          ? { level: undefined, maxTokens: undefined, source: "models-dev" }
+          : { level: "none", maxTokens: undefined, source: "models-dev" };
+      }
+    }
+
     hits.push({
       id: m.id,
       name: m.name ?? m.id,
       contextWindow: m.limit?.context,
       maxTokens: m.limit?.output,
+      reasoning,
       flags,
     });
   }

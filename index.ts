@@ -32,6 +32,9 @@ import openaiList from "./adapters/openai-list.ts";
 import modelsDevV2 from "./adapters/modelsdev-v2.ts";
 import staticTable from "./adapters/static-table.ts";
 import clineSections from "./adapters/cline-sections.ts";
+import groqDocsTable from "./adapters/groq-docs-table.ts";
+import agnesModelDocs from "./adapters/agnes-model-docs.ts";
+import geminiModelDocs from "./adapters/gemini-model-docs.ts";
 import { mergeObservation, observe429 } from "./adapters/429-observer.ts";
 
 const AUDIT_TYPE = "free-models-sync"; // D10 session audit customType
@@ -79,6 +82,9 @@ export default async function (pi: ExtensionAPI) {
     "modelsdev-v2": modelsDevV2,
     "static-table": staticTable,
     "cline-sections": clineSections,
+    "groq-docs-table": groqDocsTable,
+    "agnes-model-docs": agnesModelDocs,
+    "gemini-model-docs": geminiModelDocs,
   };
 
   // ------------------------------------------------- D2: adapter coverage guard

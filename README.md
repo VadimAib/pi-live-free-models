@@ -22,11 +22,14 @@ pi-live-free-models/
 │   ├── types.ts          Profile, Quota, Overlay, CatalogSnapshot, ProviderModelEntry schemas
 │   └── engine.ts         sync engine: HTTP hygiene, snapshot/state I/O, mapping, B-channel
 ├── adapters/             D2 parsers (pure data in/out, no side effects)
-│   ├── openai-list.ts    standard parser 1 (OpenRouter/Kilo/Agnes/Groq/Pollinations/NIM)
+│   ├── openai-list.ts    standard parser 1 (OpenRouter/Kiko/Pollinations/Infron)
 │   ├── modelsdev-v2.ts   standard parser 2 (OpenCode models.dev v2)
-│   ├── static-table.ts   adapter A (Agnes wiki pricing table, Groq docs table)
+│   ├── static-table.ts   adapter A (Agnes wiki pricing table)
 │   ├── cline-sections.ts adapter B (Cline recommended-models free section)
-│   └── 429-observer.ts   adapter C (empirical-429 observer for Kilo)
+│   ├── groq-docs-table.ts adapter C (Groq docs HTML table: context window from console.groq.com)
+│   ├── agnes-model-docs.ts adapter D (Agnes model doc pages: context window from wiki.agnes-ai.com)
+│   ├── gemini-model-docs.ts adapter E (Gemini model doc pages: context window from docs.cloud.google.com)
+│   └── 429-observer.ts   adapter F (empirical-429 observer for Kilo)
 ├── profiles/*.json       10 D2 profiles: openrouter, kilo, opencode, agnes, groq,
 │                         cline, infron, pollinations, nvidia-nim, gemini
 ```
@@ -85,7 +88,7 @@ Image/video-generation-only models (dall-e, midjourney, stable-diffusion, flux, 
 ## Vendors (profiles)
 
 OpenRouter [85][134], Kilo AI Gateway `ai-gateway.kilo.ai/api/v1` [140][142] (D13 single host),
-OpenCode [143] (tier pending C1), Agnes AI trial prices [133], Groq static table [79][136],
+OpenCode [143] (tier pending C1), Agnes AI model docs [133], Groq docs HTML table [79][136],
 Cline `recommended-models` [141], Infron G2 opt-in $5 [137],
 Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
 
@@ -98,7 +101,7 @@ Most providers require an API key set as an environment variable before models c
 |---|---|---|---|
 | `free-agnes` | `AGNES_API_KEY` | yes | — |
 | `free-gemini` | `GOOGLE_API_KEY` | yes | Google AI Studio |
-| `free-groq` | `GROQ_API_KEY` | yes | bearer auth |
+| `free-groq` | `GROQ_API_KEY` | yes | catalog parsed from docs HTML (no key needed for sync); key required for actual API calls |
 | `free-infron` | `INFRON_API_KEY` | yes | G2 opt-in, $5 balance precondition [137] |
 | `free-nim` | `NV_API_KEY` | yes | NVIDIA Developer Program (free, no card) [86] |
 | `free-openrouter` | `OPENROUTER_API_KEY` | yes | — |

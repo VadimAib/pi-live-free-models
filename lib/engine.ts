@@ -261,10 +261,14 @@ export function toProviderModel(h: {
     name: h.name ?? h.id,
     input: h.input ?? ["text"],
     cost: { ...ZERO_COST },
-    contextWindow: h.contextWindow ?? 128_000,
-    maxTokens: h.maxTokens ?? 8_192,
+    contextWindow: h.contextWindow ?? null,
+    maxTokens: h.maxTokens ?? null,
     reasoning: h.reasoning ?? false,
-    flags,
+    flags: {
+      ...flags,
+      ...(h.contextWindow === undefined ? { contextWindowEstimated: true } : {}),
+      ...(h.maxTokens === undefined ? { maxTokensEstimated: true } : {}),
+    },
   };
 }
 
@@ -388,10 +392,47 @@ export class Engine {
       return { ok: true, channel: profile.id, models: 0, at };
     }
     try {
+      // D2 model-docs: fetch individual model documentation pages listed in
+      // catalog.extra.modelDocs BEFORE any early returns, so they are
+      // available to any adapter that needs real context-window data from
+      // vendor docs instead of hardcoded defaults.
+      let modelDocs: Array<{ url: string; html: string }> = [];
+      const modelDocsUrls = (p.extra?.modelDocs as string[] ?? []);
+      for (const docUrl of modelDocsUrls) {
+        try {
+          const docRes = await httpGet(docUrl, { signal: opts.signal });
+          if (docRes.ok && typeof docRes.body === "string") {
+            modelDocs.push({ url: docUrl, html: docRes.body });
+          }
+        } catch {
+          /* best-effort: a single doc page failure must not kill the sync */
+        }
+      }
+
       if (!p.endpoint) {
         // b-channel catalog (gemini [89]): discovery happens in syncBChannel,
-        // not per-profile. No-op here.
-        return { ok: true, channel: profile.id, models: this.snapshot.providers[profile.providerId]?.length ?? 0, at };
+        // not per-profile. But if modelDocs are provided, still run the
+        // adapter to enrich with context window from docs.
+        if (modelDocs.length === 0 || !adapters[p.adapter]) {
+          return { ok: true, channel: profile.id, models: this.snapshot.providers[profile.providerId]?.length ?? 0, at };
+        }
+        // Model-docs-only path: run adapter with empty apiBody + modelDocs
+        const adapterRaw = { apiBody: undefined, modelDocs };
+        const adapter = adapters[p.adapter];
+        const hits = adapter ? adapter({ profile, raw: adapterRaw }) : [];
+        const entries = hits.map((h) => toProviderModel(h, profile));
+        const seen = new Set<string>();
+        const deduped: ProviderModelEntry[] = [];
+        for (const e of entries) {
+          if (seen.has(e.id)) continue;
+          seen.add(e.id);
+          deduped.push(e);
+        }
+        this.snapshot.providers[profile.providerId] = deduped;
+        this.snapshot.channels[profile.id] = { ok: true, models: deduped.length, at };
+        this.quota.lastSync[profile.id] = at;
+        this.snapshot.fetchedAt = at;
+        return { ok: true, channel: profile.id, models: deduped.length, at };
       }
       // b-channel mode: free models come from syncBChannel, not per-profile HTTP
       if (profile.freeFilter?.mode === "b-channel") {
@@ -409,6 +450,7 @@ export class Engine {
           (p.extra ??= {})!.tableIds = tHits.map((h) => h.id);
         }
       }
+
       if (p.auth === "bearer" && (!opts.authKey || String(opts.authKey).startsWith("$"))) {
         // no real API key configured — do not hit the endpoint, report empty catalog
         this.snapshot.channels[profile.id] = { ok: true, models: 0, at };
@@ -422,7 +464,13 @@ export class Engine {
         return result;
       }
       const adapter = adapters[p.adapter];
-      const hits = adapter ? adapter({ profile, raw: res.body }) : [];
+      // D2 model-docs: any adapter can receive fetched model documentation
+      // pages via catalog.extra.modelDocs, alongside the API response body.
+      const adapterRaw =
+        modelDocs.length > 0
+          ? { apiBody: res.body, modelDocs }
+          : res.body;
+      const hits = adapter ? adapter({ profile, raw: adapterRaw }) : [];
       const entries = hits.map((h) => toProviderModel(h, profile));
       // Dedupe by model id so a duplicated entry in the vendor list can never
       // inflate the served catalog (defensive; adapter is expected to be clean).

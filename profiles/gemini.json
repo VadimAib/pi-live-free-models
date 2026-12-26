@@ -8,13 +8,18 @@
   "baseUrl": "https://generativelanguage.googleapis.com",
   "credential": { "env": "GOOGLE_API_KEY", "authJson": "google", "optional": false },
   "catalog": {
-    "adapter": "b-channel",
+    "adapter": "gemini-model-docs",
     "endpoint": null,
     "maxStalenessHours": 168,
-    "note": "GET /v1beta/models returns 403 without a key and has no pricing fields [89] - discovery via B channel"
+    "extra": {
+      "modelDocs": [
+        "https://docs.cloud.google.com/gemini/platform/models/google-models"
+      ]
+    },
+    "note": "Context window and max output parsed from Google Gemini model documentation (docs.cloud.google.com); all current Gemini models report 1M context window [44]"
   },
-  "freeFilter": { "mode": "b-channel" },
-  "freeSignals": ["third-party-flag"],
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero"],
   "quotas": [
     { "class": "none", "note": "free tier e.g. Gemini Flash 10 req/min, 20 req/day, 250K tokens/min [44]" }
   ],

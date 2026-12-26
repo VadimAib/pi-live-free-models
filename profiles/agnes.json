@@ -8,19 +8,19 @@
   "baseUrl": "https://apihub.agnes-ai.com/v1",
   "credential": { "env": "AGNES_API_KEY", "authJson": "agnes", "optional": false },
   "catalog": {
-    "adapter": "openai-list",
+    "adapter": "agnes-model-docs",
     "endpoint": "https://apihub.agnes-ai.com/v1/models",
-    "auth": "bearer",
-    "maxStalenessHours": 4
+    "auth": "none",
+    "maxStalenessHours": 4,
+    "extra": {
+      "modelDocs": [
+        "https://wiki.agnes-ai.com/en/docs/agnes-30-flash"
+      ]
+    },
+    "note": "Context window and max output parsed from Agnes model documentation pages (wiki.agnes-ai.com); API key not required for docs [133]"
   },
-  "freeFilter": {
-    "mode": "static-table",
-    "endpoint": "https://wiki.agnes-ai.com/en/docs/pricing",
-    "tableAdapter": "static-table",
-    "tableColumns": ["model", "list", "angel-user-trial"],
-    "freeColumn": "angel-user-trial"
-  },
-  "freeSignals": ["external-static-table"],
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero"],
   "quotas": [{ "class": "trial-drift", "recheck": "on-every-sync" }],
   "preconditions": [
     {

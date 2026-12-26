@@ -25,7 +25,10 @@ export interface Catalog {
     | "openai-list"
     | "modelsdev-v2"
     | "static-table"
-    | "cline-sections";
+    | "cline-sections"
+    | "groq-docs-table"
+    | "agnes-model-docs"
+    | "gemini-model-docs";
   // "b-channel" is engine-handled (syncBChannel), not an adapter file.
   /** Discovery endpoint; null when the B channel is the catalog itself */
   endpoint: string | null;
@@ -118,8 +121,10 @@ export interface ProviderModelEntry {
   reasoning: boolean;
   input: string[];
   cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
-  contextWindow: number;
-  maxTokens: number;
+  /** Real context window reported by the provider API, or null when unknown. Never a hardcoded default. */
+  contextWindow: number | null;
+  /** Real max output tokens reported by the provider API, or null when unknown. Never a hardcoded default. */
+  maxTokens: number | null;
   flags?: Record<string, unknown>;
 }
 

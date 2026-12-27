@@ -5,7 +5,8 @@
 // price:0 models bill from balance at request time (HTTP 402) [143][README].
 // Pure data in -> data out.
 
-import type { Adapter, FreeModelHit, ReasoningInfo, safeReasoningLevel } from "../lib/types";
+import type { Adapter, FreeModelHit, ReasoningInfo } from "../lib/types";
+import { safeReasoningLevel } from "../lib/types";
 
 interface CostMap {
   [modality: string]: { [kind: string]: { price: number } };

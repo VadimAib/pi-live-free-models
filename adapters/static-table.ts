@@ -6,7 +6,8 @@
 // Pure data in -> data out (D2 contract); trial-drift detection happens in
 // the engine by diffing flags.usdPerM against the previous snapshot [133].
 
-import type { Adapter, FreeModelHit, ReasoningInfo, ReasoningLevel, safeReasoningLevel } from "../lib/types.ts";
+import type { Adapter, FreeModelHit, ReasoningInfo, ReasoningLevel } from "../lib/types.ts";
+import { safeReasoningLevel } from "../lib/types.ts";
 
 export interface ParsedTableRow {
   model: string;

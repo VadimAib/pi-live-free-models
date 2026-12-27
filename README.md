@@ -216,13 +216,13 @@ The following items were identified during the integration of modelgrep discover
 | free-teamorouter | FAIL HTTP 401 (requires x-api-key) | No no-key path confirmed (source [165]); marked key-gated in profile |
 | free-orcarouter | OK HTTP 200 via VPN from RF | 2 free models confirmed (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free); source [150] claims 4 |
 
-### Code improvements
+### Code improvements (done in 1.4.0)
 
-- D15 B-channel modality: syncBChannel does not pass m.modality.output into toProviderModel, so image/video-only models from modelgrep are not hidden from /model by default.
-- Unit tests: no tests yet for the five new profiles or for syncBChannel provider mapping.
-- Profile validation: loadProfiles parses JSON but does not validate required fields.
-- Rate-limit caching: syncBChannel creates a fresh Throttle(60) per call with no ETag/Last-Modified caching; repeated /live refresh can hit the 60 RPM/IP limit.
-- README E2E line: "9/9 channels ok" predates the new profiles; verify or generalize.
+- D15 B-channel modality: `syncBChannel` now passes `m.modality.output` into `toProviderModel`, so `flags.output` is set and D15 hides image/video-only modelgrep models from `/model` by default.
+- Unit tests: `lib/bchannel.test.ts` covers the five new profiles (modelgrep catalog-only, four RU routers opt-in/opt-out) and `syncBChannel` provider mapping via `B_CHANNEL_VENDOR_MAP`.
+- Profile validation: `loadProfiles` runs `validateProfile()` (required fields: `id`, `providerId`, `catalog.adapter`, etc.) with clear error messages — `index.ts`.
+- Rate-limit caching: `syncBChannel` uses `bChannelEtagCache` (ETag/Last-Modified) with 304 handling to respect the 60 RPM/IP limit across repeated `/live refresh` — `lib/engine.ts`.
+- README E2E line: generalized from "9/9 channels ok" to "syncs all enabled channels" to avoid a stale channel count.
 
 ### Publishing
 

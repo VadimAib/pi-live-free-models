@@ -7,6 +7,7 @@ import {
   mkdir,
   readFile,
   rename,
+  unlink,
   writeFile,
 } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
@@ -79,9 +80,23 @@ let _writeSeq = 0;
  */
 async function atomicWriteJson(path: string, data: unknown): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
+  const payload = JSON.stringify(data, null, 2);
   const tmp = `${path}.tmp-${process.pid}-${Date.now()}-${_writeSeq++}`;
-  await writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
-  await rename(tmp, path);
+  await writeFile(tmp, payload, "utf8");
+  try {
+    await rename(tmp, path);
+  } catch (err) {
+    // Windows: rename can fail with EPERM if the target file is open in another
+    // process or an antivirus holds a handle. Fall back to a direct overwrite
+    // write so the catalog snapshot is never silently lost [D10].
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "EPERM") {
+      await writeFile(path, payload, "utf8");
+      try { await unlink(tmp); } catch { /* tmp cleanup is best-effort */ }
+      return;
+    }
+    throw err;
+  }
 }
 
 export async function loadOverlay(): Promise<Overlay> {
@@ -89,7 +104,10 @@ export async function loadOverlay(): Promise<Overlay> {
     const text = await readFile(overlayPath(), "utf8");
     const parsed = JSON.parse(text) as Overlay;
     if (parsed.schemaVersion !== SCHEMA_VERSION) throw new Error("overlay schemaVersion mismatch");
-    return parsed;
+    const { DEFAULT_OVERLAY } = await import("./types.ts");
+    // Merge missing defaults so new fields (e.g. showImageVideoModels) are
+    // applied automatically on update without resetting user choices.
+    return { ...DEFAULT_OVERLAY, ...parsed } as Overlay;
   } catch {
     const { DEFAULT_OVERLAY } = await import("./types.ts");
     return { ...DEFAULT_OVERLAY };

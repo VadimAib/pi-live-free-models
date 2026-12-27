@@ -2,6 +2,16 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.8.0] — unreleased
+
+### Fixed
+- `engine.atomicWriteJson`: on Windows `rename(tmp, path)` can fail with `EPERM` when the target file is open or an antivirus holds a handle — `catalog-snapshot.json`, `overlay.json` and `quota-state.json` were silently lost after sync. Now falls back to a direct `writeFile(path, payload)` when `EPERM` occurs, so the snapshot is never silently dropped [D10].
+- `loadOverlay`: missing fields in an existing `overlay.json` are now filled in from `DEFAULT_OVERLAY` on load (e.g. `showImageVideoModels` after an update). Previously an existing overlay was returned as-is, so new defaults never reached existing users.
+
+### Changed
+- Opt-in providers (`free-infron`, `free-teamorouter`, `free-orcarouter`) are now **enabled by default** after installation. An explicit `/live provider <id> off` still wins and survives a global `/live on`.
+- `showImageVideoModels` remains `false` by default — image/video-generation-only models hidden from `/model` unless explicitly revealed with `/live images on`.
+
 ## [1.7.0] — unreleased
 
 ### Changed

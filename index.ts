@@ -186,7 +186,7 @@ export default async function (pi: ExtensionAPI) {
   const isEnabled = (p: Profile) =>
     isOn() &&
     (overlay.providers?.[p.id]?.enabled !== false) &&
-    (p.optIn ? overlay.providers?.[p.id]?.enabled === true : true); // G2 opt-in (D5)
+    (p.optIn ? overlay.providers?.[p.id]?.enabled !== false : true); // opt-in on by default; explicit off wins
 
   // ------------------------------------------------- D1: register providers
 
@@ -422,30 +422,29 @@ export default async function (pi: ExtensionAPI) {
       const parts = (prefix ?? "").trim().split(/\s+/).filter(Boolean);
       const top = ["refresh", "status", "off", "on", "images", "provider"];
       if (parts.length === 0) return top.map((v) => ({ value: v, label: v }));
-      if (parts[0] === "images")
+      if (parts[0] === "images") {
+        if (parts.length === 1) return []; // "images" complete — need a space before on/off/status
         return ["on", "off", "status"]
-          .filter((a) => a.startsWith(parts[1] ?? ""))
+          .filter((a) => a.startsWith((parts[1] ?? "").toLowerCase()))
           .map((v) => ({ value: v, label: v }));
+      }
       if (parts[0] === "provider") {
-        // completing the provider-id token (also offers actions after a full id)
-        if (parts.length === 1)
-          return profiles.map((p) => ({ value: p.providerId, label: p.providerId }));
+        if (parts.length === 1) return []; // "provider" complete — need a space before id/status
         if (parts.length === 2) {
           const prefix = parts[1];
           const ids = profiles
             .map((p) => p.providerId)
             .filter((v) => v.startsWith(prefix))
             .map((v) => ({ value: v, label: v }));
-          // after a fully typed id the next token is an action; otherwise the
-          // prefix filters actions too
-          const isFullId = profiles.some((p) => p.providerId === prefix);
-          const acts = ["on", "off", "status"]
-            .filter((a) => (isFullId ? true : a.startsWith(prefix)))
-            .map((v) => ({ value: v, label: v }));
-          return [...ids, ...acts];
+          // "status" without an id lists all providers (mirrors the handler)
+          const status = "status".startsWith(prefix.toLowerCase())
+            ? [{ value: "status", label: "status" }]
+            : [];
+          return [...ids, ...status];
         }
+        // parts.length >= 3: after provider <id>, offer actions
         return ["on", "off", "status"]
-          .filter((a) => a.startsWith(parts[2] ?? ""))
+          .filter((a) => a.startsWith((parts[2] ?? "").toLowerCase()))
           .map((v) => ({ value: v, label: v }));
       }
       return top
@@ -558,8 +557,7 @@ export default async function (pi: ExtensionAPI) {
               const per = overlay.providers?.[p.id];
               let state: string;
               if (!isOn()) state = "disabled globally (/live off)";
-              else if (p.optIn && per?.enabled !== true) state = "opt-in (off)";
-              else if (per?.enabled === false) state = "off";
+              else if (p.optIn && per?.enabled === false) state = "off";
               else state = "on";
               return `  ${p.providerId} (${p.id}): ${state}`;
             });
@@ -577,8 +575,7 @@ export default async function (pi: ExtensionAPI) {
             const per = overlay.providers[p.id];
             let state: string;
             if (!isOn()) state = "disabled globally (/live off)";
-            else if (p.optIn && per?.enabled !== true) state = "opt-in (off)";
-            else if (per?.enabled === false) state = "off";
+            else if (p.optIn && per?.enabled === false) state = "off";
             else state = "on";
             ctx.ui.notify(`pi-live-free-models: ${p.providerId} is ${state}`, "info");
             return;

@@ -68,17 +68,20 @@ after(() => {
 });
 
 describe("/live command handler", () => {
-  it("factory registered default providers but NOT opt-in ones", () => {
+  it("factory registers default providers AND opt-in ones (opt-in on by default)", () => {
     assert.ok(registered.includes("free-openrouter"));
-    assert.ok(!registered.includes("free-orcarouter")); // opt-in, off by default
+    assert.ok(registered.includes("free-orcarouter")); // opt-in now on by default
+    assert.ok(registered.includes("free-infron"));
+    assert.ok(registered.includes("free-teamorouter"));
   });
 
   it("bare /live provider lists every provider with its effective state", () => {
     const { notes, exec } = run("provider");
     return exec().then(() => {
       const list = notes.find((n) => n.msg.includes("providers:"))?.msg ?? "";
-      for (const id of ["free-openrouter", "free-orcarouter", "free-modelgrep"]) assert.ok(list.includes(id));
-      assert.match(list, /free-orcarouter \(orcarouter\): opt-in \(off\)/);
+      for (const id of ["free-openrouter", "free-orcarouter", "free-infron", "free-teamorouter"]) assert.ok(list.includes(id));
+      // opt-in providers are on by default (not "opt-in (off)")
+      assert.match(list, /free-orcarouter \(orcarouter\): on/);
     });
   });
 
@@ -153,10 +156,14 @@ describe("/live command handler", () => {
   it("top-level autocomplete offers provider and its ids", () => {
     const top = liveCmd.getArgumentCompletions("p");
     assert.ok(top.some((c) => c.value === "provider"));
+    // parts.length === 2: offer provider ids (and "status")
     const ids = liveCmd.getArgumentCompletions("provider free-");
     assert.ok(ids.some((c) => c.value === "free-orcarouter"));
-    // after a fully typed id, actions are offered for the next token
-    const acts = liveCmd.getArgumentCompletions("provider free-orcarouter");
-    assert.ok(acts.some((c) => c.value === "on") && acts.some((c) => c.value === "free-orcarouter"));
+    const idExact = liveCmd.getArgumentCompletions("provider free-orcarouter");
+    assert.ok(idExact.some((c) => c.value === "free-orcarouter"));
+    assert.ok(!idExact.some((c) => c.value === "on")); // actions only at parts.length >= 3
+    // parts.length >= 3: after provider <id>, offer actions
+    const acts = liveCmd.getArgumentCompletions("provider free-orcarouter on");
+    assert.ok(acts.some((c) => c.value === "on"));
   });
 });

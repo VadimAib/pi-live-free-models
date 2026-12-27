@@ -35,14 +35,13 @@ describe("profiles: modelgrep (catalog-only)", () => {
 });
 
 describe("profiles: RU routers (opt-in, no-key)", () => {
-  const ruProfiles = [
+  const ruNoKeyProfiles = [
     "nararouter.json",
     "freerouter.json",
-    "teamorouter.json",
     "orcarouter.json",
   ];
 
-  for (const name of ruProfiles) {
+  for (const name of ruNoKeyProfiles) {
     it(`${name}: optIn=true, auth=none, credential.optional=true, c1Pending=true`, async () => {
       const p = await loadProfile(name);
       assert.strictEqual(p.optIn, true);
@@ -53,6 +52,17 @@ describe("profiles: RU routers (opt-in, no-key)", () => {
       assert.strictEqual(p.role, "register");
     });
   }
+
+  it("teamorouter.json: opt-in, key-gated (catalog auth=bearer, credential env TEAMO_API_KEY optional)", async () => {
+    const p = await loadProfile("teamorouter.json");
+    assert.strictEqual(p.optIn, true);
+    assert.strictEqual(p.catalog.auth, "bearer");
+    assert.strictEqual(p.credential?.env, "TEAMO_API_KEY");
+    assert.strictEqual(p.credential?.optional, true);
+    assert.strictEqual(p.c1Pending, true);
+    assert.deepStrictEqual(p.tiers, ["G0"]);
+    assert.strictEqual(p.role, "register");
+  });
 });
 
 // ---------------------------------------------------------------- B_CHANNEL_VENDOR_MAP
@@ -169,15 +179,65 @@ describe("syncBChannel provider mapping", () => {
   });
 
   it("handles 304 Not Modified without processing models", async () => {
+    let callCount = 0;
     const origFetch = globalThis.fetch;
     (globalThis as any).fetch = mock.fn(async () => {
+      callCount++;
       return new Response(null, { status: 304 }) as any;
     });
 
     try {
-      const result = await syncBChannel();
+      // primary 304 -> break: fallback mirrors are NOT pulled (D4), and the
+      // reported count falls back to the previous snapshot channels
+      const result = await syncBChannel(undefined, { modelgrep: { models: 42 } });
+      assert.strictEqual(callCount, 1);
       assert.strictEqual(result.channels["modelgrep"].ok, true);
-      assert.strictEqual(result.channels["modelgrep"].models, 0);
+      assert.strictEqual(result.channels["modelgrep"].models, 42);
+      assert.strictEqual(result.channels["freellm"], undefined);
+      // without previous channel state the count is 0 (unknown)
+      const fresh = await syncBChannel();
+      assert.strictEqual(fresh.channels["modelgrep"].models, 0);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it("primary 304 does not fall through to mirrors even when primary cache is cold", async () => {
+    let calls: string[] = [];
+    const origFetch = globalThis.fetch;
+    (globalThis as any).fetch = mock.fn(async (url: string) => {
+      calls.push(String(url));
+      return new Response(null, { status: 304 }) as any;
+    });
+
+    try {
+      await syncBChannel();
+      assert.strictEqual(calls.length, 1); // only modelgrep fetched
+      assert.ok(calls[0]?.includes("modelgrep"));
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it("primary failure falls through to mirrors", async () => {
+    let calls: string[] = [];
+    const origFetch = globalThis.fetch;
+    (globalThis as any).fetch = mock.fn(async (url: string) => {
+      calls.push(String(url));
+      if (url.includes("modelgrep")) return new Response(null, { status: 500 }) as any;
+      return new Response(
+        JSON.stringify({ models: [{ id: "nvidia/nemotron:free", provider: "nvidia" }] }),
+        { status: 200 },
+      ) as any;
+    });
+
+    try {
+      const result = await syncBChannel();
+      assert.strictEqual(calls.length, 2); // modelgrep failed -> freellm succeeded -> break
+      assert.ok(calls[1]?.includes("freellm"));
+      assert.strictEqual(result.providers["nvidia"]?.length, 1);
+      assert.strictEqual(result.channels["modelgrep"].ok, false);
+      assert.strictEqual(result.channels["freellm"].ok, true);
     } finally {
       globalThis.fetch = origFetch;
     }
@@ -228,5 +288,26 @@ describe("toProviderModel D15 output flag", () => {
   it("isImageVideoOnly: text-only output => kept", () => {
     const entry = toProviderModel({ id: "chat", name: "Chat", input: ["text"], output: ["text"] }, profile);
     assert.strictEqual(isImageVideoOnly(entry), false);
+  });
+
+  it("isImageVideoOnly: B-channel image output with default text input => hidden", () => {
+    // syncBChannel only sets flags.output; input defaults to ["text"].
+    const entry = toProviderModel({ id: "liquid/img-x", name: "Liquid", output: ["image"] }, profile);
+    assert.strictEqual(isImageVideoOnly(entry), true);
+  });
+
+  it("isImageVideoOnly: B-channel video output with default text input => hidden", () => {
+    const entry = toProviderModel({ id: "decart/youtube-clone-720p", name: "Clone", output: ["video"] }, profile);
+    assert.strictEqual(isImageVideoOnly(entry), true);
+  });
+
+  it("isImageVideoOnly: reported text output keeps the model even if its id matches a hint", () => {
+    const entry = toProviderModel({ id: "my-video-chat", name: "VC", input: ["text"], output: ["text"] }, profile);
+    assert.strictEqual(isImageVideoOnly(entry), false);
+  });
+
+  it("isImageVideoOnly: id hint still applies when no output modality is reported", () => {
+    const entry = toProviderModel({ id: "agnes-video-2.5-flash", name: "A" }, profile);
+    assert.strictEqual(isImageVideoOnly(entry), true);
   });
 });

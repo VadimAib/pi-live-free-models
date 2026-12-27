@@ -1,7 +1,7 @@
 {
   "name": "pi-live-free-models",
-  "version": "1.4.1",
-  "description": "pi-live-free-models: auto-updating catalog of free LLM models for the Pi coding agent (spec-v0, D1-D16). Zero runtime dependencies (D11).",
+  "version": "1.4.2",
+  "description": "pi-live-free-models: auto-updating catalog of free LLM models for the Pi coding agent (D1-D16). Zero runtime dependencies (D11).",
   "type": "module",
   "pi": {
     "extensions": [

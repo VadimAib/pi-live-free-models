@@ -21,7 +21,9 @@ pi-live-free-models/
 ├── lib/
 │   ├── types.ts          Profile, Quota, Overlay, CatalogSnapshot, ProviderModelEntry schemas
 │   ├── engine.ts         sync engine: HTTP hygiene, snapshot/state I/O, mapping, B-channel
-│   └── reasoning.test.ts unit tests for reasoning levels (node --test)
+│   ├── reasoning.test.ts unit tests for reasoning levels (node --test)
+│   ├── bchannel.test.ts  unit tests for B-channel mapping, D15 hiding, profile shape
+│   └── adapters.test.ts  import smoke tests for all adapters
 ├── adapters/             D2 parsers (pure data in/out, no side effects)
 │   ├── openai-list.ts    standard parser 1 (OpenRouter/Kiko/Pollinations/Infron)
 │   ├── modelsdev-v2.ts   standard parser 2 (OpenCode models.dev v2)
@@ -34,8 +36,14 @@ pi-live-free-models/
 ├── profiles/*.json       15 D2 profiles: openrouter, kilo, opencode, agnes, groq,
 │                         cline, infron, pollinations, nvidia-nim, gemini,
 │                         modelgrep (catalog-only discovery),
-│                         nararouter, freerouter, teamorouter, orcarouter (opt-in, no-key)
+│                         nararouter, freerouter, teamorouter, orcarouter (opt-in)
+└── sources/, 00-overview.md   research notes (git-only; NOT in the npm package —
+                               see `files` whitelist in package.json)
 ```
+
+> `sources/` and `00-overview.md` are research material behind the profiles; they are
+> tracked in git but excluded from the published npm package (package.json `files`),
+> and no code references them.
 
 ## How to run
 
@@ -60,12 +68,12 @@ pi -e ./index.ts
 # install from a local path (personal declaration in ~/.pi/agent/settings.json) [98]
 pi install ./pi-live-free-models
 
-# from git (pinned ref, reconciled by `pi update --extensions`) [98]
+# from git (default branch `main`; reconciled by `pi update --extensions`) [98]
 # The default branch is `main`; `master` does not exist and must not be created.
-pi install git:github.com/<you>/pi-live-free-models@v1.0.0
+pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.0.0
+pi install npm:pi-live-free-models@1.4.2
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -133,10 +141,9 @@ Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
 **No-key inference routers (opt-in, disabled by default, `/live on` to enable):**
 - NaraRouter `free-nararouter` (router.bynara.id) — up to 7M tokens/day + 10 req/min, up to 51 models per [150]. Live check: connection failed even with VPN from RF; endpoint may be blocked or down.
 - FreeRouter `free-freerouter` (freerouter.eu.cc) — 1 model qwen3.8-max, 100 req/min reset every 60 s per [150]. Live check: connection failed even with VPN from RF; endpoint may be blocked or down.
-- TeamoRouter `free-teamorouter` (teamorouter.com) — 2 free DeepSeek models claimed by [150]. Live check: HTTP 401 requiring x-api-key; no no-key path confirmed (source [165]). Marked key-gated — enable only if you have a key.
+- TeamoRouter `free-teamorouter` (teamorouter.com) — 2 free DeepSeek models claimed by [150]. Live check: HTTP 401 requiring x-api-key; no no-key path confirmed (source [165]). Key-gated: set `TEAMO_API_KEY` (`sk-teamo-*`) to enable — without it the catalog stays empty.
 - OrcaRouter `free-orcarouter` (orcarouter.ai) — 4 free endpoints claimed by [150]. Live check: HTTP 200 via VPN from RF; 2 free models confirmed via `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free).
-  All four are `optIn`, `auth: none`, no API key, `c1Pending` (no-auth inference not verified per [165]);
-  may require VPN from the Russian Federation; small quotas — test before relying.
+  All four are `optIn`, `c1Pending` (no-auth inference not verified per [165]); may require VPN from the Russian Federation; small quotas — test before relying. TeamoRouter is key-gated (`TEAMO_API_KEY`); the other three are no-key.
 
 ## API keys
 
@@ -158,7 +165,7 @@ Most providers require an API key set as an environment variable before models c
 | `free-modelgrep` | — | no | read-only discovery catalog, NO inference [158] |
 | `free-nararouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
 | `free-freerouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
-| `free-teamorouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
+| `free-teamorouter` | `TEAMO_API_KEY` | no (optional) | key-gated (HTTP 401 without key [165]); catalog empty until `TEAMO_API_KEY` is set; may need VPN from RF [150] |
 | `free-orcarouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
 
 No-key `chat/completions` inference is NOT relied upon: source [165] verified no working key-free
@@ -185,6 +192,8 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.4.2:** `isImageVideoOnly` trusts the reported `output` modality (D15 hiding now works for B-channel/modelgrep image/video-only models); `/live provider <id> on` primes the catalog via stale sync; `teamorouter` is key-gated via `TEAMO_API_KEY` (catalog `auth: bearer`); `gemini` profile validation fixed (`catalog.auth`); relative imports use explicit `.ts` extensions; adapter import smoke tests added
+
 - `groq`: `auth` changed from `"none"` to `"bearer"`; engine skips catalog sync when no bearer key is configured (no more `HTTP 401` on sync)
 - `pollinations`: dropped broken `?free=true&agent=true` query (API returned empty `data`); free models detected via `paid_only: false` with zero pricing
 - `opencode`: `modelsdev-v2` adapter now requires both `cost.text.input.price === 0` AND `cost.text.output.price === 0` to mark a model free (D2 data rule — no hardcoded id exclusions). A corroborating `freeByName` flag is set when `"-free"` appears in id or name. Unknown/missing price => not free [143].
@@ -210,11 +219,20 @@ The following items were identified during the integration of modelgrep discover
 
 | Provider | Status | What to verify |
 |---|---|---|
-| free-modelgrep | OK HTTP 200, ?free=1 works | B-channel mapping via B_CHANNEL_VENDOR_MAP for all vendors in the feed; capabilities.reasoning boolean vs D16 reasoning level |
+| free-modelgrep | OK HTTP 200, ?free=1 works | `m.capabilities.reasoning` handled as unknown D16 level with `source: "capabilities.reasoning"` (done, 1.4.2); B-channel vendor mapping — unmapped vendors still land under `"unknown"` and are dropped |
 | free-nararouter | FAIL connection failed even with VPN from RF | Endpoint may be blocked or down; no further action possible |
 | free-freerouter | FAIL connection failed even with VPN from RF | Endpoint may be blocked or down; no further action possible |
-| free-teamorouter | FAIL HTTP 401 (requires x-api-key) | No no-key path confirmed (source [165]); marked key-gated in profile |
+| free-teamorouter | FAIL HTTP 401 (requires x-api-key) | No no-key path confirmed (source [165]); 1.4.2: key-gated via `TEAMO_API_KEY` (`credential.env`, catalog `auth: bearer`) — catalog stays empty until the key is set |
 | free-orcarouter | OK HTTP 200 via VPN from RF | 2 free models confirmed (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free); source [150] claims 4 |
+
+### Code improvements (done in 1.4.2)
+
+- D15: `isImageVideoOnly` now treats a reported `output` modality as the deciding signal (image/video without text => hidden, even with default text input; id hints only when no modality is reported) — B-channel/modelgrep generation-only models are actually hidden now.
+- `/live provider <id> on` triggers `syncStale()` so a freshly enabled provider registers with a primed catalog; explicit per-provider `off` survives a global `/live on`; case-insensitive args; `provider status` lists all.
+- `syncBChannel` 304: primary source not modified => fallback mirrors are no longer pulled; the previously known model count is reported (via `prevChannels`) instead of 0.
+- `teamorouter`: key-gated — `credential.env: TEAMO_API_KEY` + catalog `auth: bearer`.
+- `gemini`: missing `catalog.auth` field added (profile was silently dropped by `validateProfile`).
+- Relative imports in `index.ts` / adapters use explicit `.ts` extensions; `lib/adapters.test.ts` import smoke tests.
 
 ### Code improvements (done in 1.4.0)
 
@@ -233,4 +251,4 @@ git push -u origin main
 ## Known limitations
 
 - The `modelsdev-v2` adapter marks a model free only when both `cost.text.input.price === 0` AND `cost.text.output.price === 0`, plus a `freeByName` flag when `"-free"` appears in id or name. Even so, some providers may bill from your balance at request time (e.g. OpenCode returns HTTP 429 `FreeUsageLimitError` when the free tier is exhausted, or HTTP 402 "billed from your balance" for certain models marked free in the listing). The extension trusts the provider's catalog data for listing purposes; if a call fails with 402/429, switch to another model from the `free-*` catalog or top up the provider balance. There is no universal client-side way to distinguish "truly free" from "free in catalog only" without actually calling the model.
-- Image/video hiding (D15) is heuristic: it trusts the adapter-reported `output` modality when present, otherwise falls back to matching model id against known generation families (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling, …) **plus standalone `video` / `image` segments** (e.g. `agnes-video-2.5-flash`). A multimodal model that both chats and generates images is kept (text input present). If a model is misclassified, use `/live images on` to reveal it.
+- Image/video hiding (D15) is heuristic: it trusts the adapter-reported `output` modality when present (image/video without text => hidden; reported text output is always kept), otherwise falls back to matching the model id against known generation families (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling, …) **plus standalone `video` / `image` segments** (e.g. `agnes-video-2.5-flash`). If a model is misclassified, use `/live images on` to reveal it.

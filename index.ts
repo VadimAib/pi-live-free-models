@@ -1,4 +1,4 @@
-// pi-live-free-models — extension entry point (spec-v0; decisions D1-D14).
+// pi-live-free-models — extension entry point (decisions D1-D16).
 //
 // D1  : in-memory registerProvider + refreshModels, no models.json writes
 // D8  : event-driven only (no timers); refreshModels serves the cache
@@ -25,7 +25,7 @@ import {
   syncBChannel,
   isImageVideoOnly,
   type SyncResult,
-} from "./lib/engine";
+} from "./lib/engine.ts";
 import type { Overlay, Profile, ProviderModelEntry } from "./lib/types.ts";
 import { SCHEMA_VERSION } from "./lib/types.ts";
 import openaiList from "./adapters/openai-list.ts";
@@ -251,7 +251,7 @@ export default async function (pi: ExtensionAPI) {
     )) as PromiseFulfilledResult<SyncResult>[];
     // B channel (D4): modelgrep -> freellm -> freellms mutual fallbacks [80][81][82]
     try {
-      const b = await syncBChannel(signal);
+      const b = await syncBChannel(signal, engine.snapshotForWrite().channels);
       for (const [vendor, entries] of Object.entries(b.providers)) {
         const target = B_CHANNEL_VENDOR_MAP[vendor.toLowerCase()];
         if (target) engine.mergeExternal(target, entries, b.channels["modelgrep"]?.at ?? new Date().toISOString());
@@ -337,33 +337,36 @@ export default async function (pi: ExtensionAPI) {
   // ------------------------------------------------- D12: /live commands
 
   pi.registerCommand("live", {
-    description: "pi-live-free-models: /live refresh|status|off|on (D12)",
+    description: "pi-live-free-models: /live refresh|status|off|on|images|provider (D12)",
     getArgumentCompletions: (prefix: string) => {
       const parts = (prefix ?? "").trim().split(/\s+/).filter(Boolean);
-      const top = ["refresh", "status", "off", "on", "images"];
+      const top = ["refresh", "status", "off", "on", "images", "provider"];
       if (parts.length === 0) return top.map((v) => ({ value: v, label: v }));
-      if (parts.length === 1)
-        return top
-          .filter((a) => a.startsWith(parts[0]!))
-          .map((v) => ({ value: v, label: v }));
       if (parts[0] === "images")
         return ["on", "off", "status"]
           .filter((a) => a.startsWith(parts[1] ?? ""))
           .map((v) => ({ value: v, label: v }));
       if (parts[0] === "provider") {
+        // completing the provider-id token (also offers actions after a full id)
+        if (parts.length === 1)
+          return profiles.map((p) => ({ value: p.providerId, label: p.providerId }));
         if (parts.length === 2) {
-          return profiles
-            .map((p) => ({ value: p.providerId, label: p.providerId }))
-            .filter((c) => c.value.startsWith(parts[1] ?? ""));
-        }
-        if (parts.length === 3) {
-          return ["on", "off", "status"]
-            .filter((a) => a.startsWith(parts[2] ?? ""))
+          const ids = profiles
+            .map((p) => p.providerId)
+            .filter((v) => v.startsWith(parts[1]))
             .map((v) => ({ value: v, label: v }));
+          const acts = ["on", "off", "status"]
+            .filter((a) => a.startsWith(parts[1]))
+            .map((v) => ({ value: v, label: v }));
+          return [...ids, ...acts];
         }
-        return [];
+        return ["on", "off", "status"]
+          .filter((a) => a.startsWith(parts[2] ?? ""))
+          .map((v) => ({ value: v, label: v }));
       }
-      return [];
+      return top
+        .filter((a) => a.startsWith(parts[0]!))
+        .map((v) => ({ value: v, label: v }));
     },
     handler: async (args, ctx) => {
       const sub = (args ?? "").trim().toLowerCase();
@@ -402,9 +405,11 @@ export default async function (pi: ExtensionAPI) {
           const notify = ctx.ui.notify.bind(ctx.ui);
           overlay.enabled = true;
           // D5: enable all G2 opt-in providers when turning on;
-          // the $5 balance precondition is surfaced in /live status [137]
+          // the $5 balance precondition is surfaced in /live status [137].
+          // An explicit per-provider off (`/live provider <id> off`) wins over
+          // the global on — only default opt-ins that the user never touched.
           for (const p of profiles) {
-            if (p.optIn) {
+            if (p.optIn && overlay.providers?.[p.id]?.enabled !== false) {
               overlay.providers ??= {};
               overlay.providers[p.id] ??= {};
               overlay.providers[p.id].enabled = true;
@@ -458,9 +463,10 @@ export default async function (pi: ExtensionAPI) {
           const notify = ctx.ui.notify.bind(ctx.ui);
           const rest = (args ?? "").replace(/^provider\s*/i, "").trim();
           const parts = rest.split(/\s+/).filter(Boolean);
-          const target = parts[0];
-          const action = parts[1];
-          if (!target) {
+          // case-insensitive; `status` as the first token lists all providers (P5)
+          const target = (parts[0] ?? "").toLowerCase();
+          const action = (parts[1] ?? "").toLowerCase();
+          if (!target || (target === "status" && !action)) {
             // list every provider with its effective enabled state
             const lines = profiles.map((p) => {
               const per = overlay.providers?.[p.id];
@@ -495,7 +501,14 @@ export default async function (pi: ExtensionAPI) {
             overlay.providers[p.id].enabled = true;
             await saveOverlay(overlay);
             reRegister();
-            notify(`pi-live-free-models: ${p.providerId} enabled (persisted in overlay)`, "info");
+            // prime the catalog for a freshly enabled provider (mirrors global /live on);
+            // otherwise the provider registers with 0 models until the next sync event
+            await syncStale(ctx.signal);
+            if (!isOn()) {
+              notify(`pi-live-free-models: ${p.providerId} enabled in overlay, but free-* providers are globally off — run /live on to register it`, "warning");
+            } else {
+              notify(`pi-live-free-models: ${p.providerId} enabled (persisted in overlay) + sync done`, "info");
+            }
             return;
           }
           if (action === "off" || action === "disable") {

@@ -3,7 +3,7 @@
 // Pollinations [135], NIM [86] - zero new code per vendor (D2 fact [148]).
 // Pure: data in -> data out; no registration, no state writes (D2 contract).
 
-import type { Adapter, ReasoningInfo } from "../lib/types";
+import type { Adapter, ReasoningInfo } from "../lib/types.ts";
 
 interface OpenAiModel {
   id: string;

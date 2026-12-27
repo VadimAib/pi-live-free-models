@@ -2,7 +2,46 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
-## [1.3.0] — Unreleased
+## [1.4.2] — 2026-12-27
+
+### Fixed
+- `profiles/gemini.json`: added missing `catalog.auth` field so the profile passes `validateProfile()` instead of being silently dropped at load time
+- `isImageVideoOnly()`: a reported `flags.output` modality is now the deciding signal — image/video-only output is hidden even with the default `input: ["text"]` (D15 hiding was inert for B-channel/modelgrep entries), and id-based hints no longer override reported text output
+- `/live provider <id> on`: triggers `syncStale()` so a freshly enabled opt-in provider gets a primed catalog instead of registering with 0 models; warns when the global free-* toggle is off. Also: case-insensitive args, `provider status` lists all, `provider` added to top-level autocomplete, explicit per-provider off survives a global `/live on`
+- `syncBChannel` 304: primary source not modified => fallback mirrors are no longer pulled (D4); previously known model count reported via `prevChannels` instead of a misleading 0
+- relative imports in `index.ts` and adapters now use explicit `.ts` extensions (resolves under native Node type stripping, not only jiti)
+- `profiles/teamorouter.json`: key-gated — `credential.env: TEAMO_API_KEY` + catalog `auth: "bearer"` (was `auth: "none"` with a key note but no key path, so a user with a key could not use the provider); catalog stays empty until the key is set
+- `/live status` now surfaces B-source mirror channels (`freellm`, `freellms`) that had no profile and were previously invisible
+
+### Changed
+- `profiles/cline.json`: removed stray `c1Pending: false` (C1 was the OpenCode check; never applied to Cline)
+- `profiles/nvidia-nim.json`: catalog note clarifies the endpoint is reference-only — discovery is B-channel, sync never calls it
+- docs: CHANGELOG dead GitHub release links removed; `AGENTS.md` / README stale version and source pointers cleaned; `sources/` + `00-overview.md` documented as git-only research (not in the npm `files` whitelist); glossary drift entries rewritten
+
+### Added
+- `lib/adapters.test.ts` — import smoke tests for all 8 adapter modules and `safeReasoningLevel` (guards against type-only import regressions)
+
+## [1.4.1] — 2026-12-27
+
+### Fixed
+- `modelsdev-v2` / `static-table` adapters: import `safeReasoningLevel` as a value (was type-only in part), fixing a runtime `ReferenceError` when D16 reasoning parsing ran
+
+## [1.4.0] — 2026-12-27
+
+### Added
+- `/live provider <id> on|off|status` — per-provider enable/disable for free-* providers; state persisted in overlay.json, survives restarts; independent of `/live off|on` and G2 opt-in logic; autocompletion for provider ids
+- `modelgrep` discovery profile (catalog-only, no-key) + four RU/CIS opt-in no-key router profiles (`nararouter`, `freerouter`, `teamorouter`, `orcarouter`), live-checked via VPN from RF
+
+### Changed
+- D15 B-channel: `syncBChannel` passes `m.modality.output` into `toProviderModel` so `flags.output` is set and image/video-only models are hidden by default
+- `syncBChannel`: ETag/Last-Modified caching (`bChannelEtagCache`, 304 handling) to respect the modelgrep 60 RPM/IP limit
+- `loadProfiles` runs `validateProfile()` (required fields: id, providerId, catalog.adapter, …) with clear error messages
+- RU router profiles updated after live check (nara/free endpoints down, teamo key-gated, orca 2 free models confirmed)
+
+### Added
+- `lib/bchannel.test.ts` — 12 unit tests for the new profiles and `syncBChannel` vendor mapping
+
+## [1.3.0] — 2026-12-27
 
 ### Added
 - D16: model reasoning levels defined only from direct provider signals — never guessed from model id/name
@@ -29,12 +68,12 @@ All notable changes to `pi-live-free-models` are documented in this file.
 ### Removed
 - None
 
-## [1.1.1] — Unreleased
+## [1.1.1] — 2026-12-25
 
 ### Fixed
 - `isImageVideoOnly()`: id-based fallback now catches standalone `video` / `image` segments in model ids (e.g. `agnes-video-2.5-flash`, `agnes-image-…`) so generation-only models from vendors like Agnes are hidden from `/model` by default and don't cause HTTP 400 on chat endpoints
 
-## [1.1.0] — Unreleased
+## [1.1.0] — 2026-12-25
 
 ### Added
 - `/live images on|off|status` command (D15): image/video-generation-only models hidden from `/model` by default via `overlay.showImageVideoModels`, persisted in `overlay.json`; detection trusts adapter-reported `output` modality, falls back to model-id hints (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling, …)
@@ -55,7 +94,7 @@ All notable changes to `pi-live-free-models` are documented in this file.
 - First public npm publication.
 - `opencode`: tier flipped G0 → G1 after C1 OpenCode no-key POST test (data-only change, `profiles/opencode.json`, no code) [143].
 - Verified on a real Pi session: `/live refresh` returns 9/9 channels ok; `opencode ok 10 free`; `/model` surfaces `free-opencode` models; `/live status` shows tier + quota lines. Publish blocker cleared.
-- **No GitHub tag or release:** per project policy (see `AGENTS.md` Git workflow) `v1.0.0` is not tagged and no GitHub release is created. Push is commits to `main` only; the npm package version is the release identity.
+- **No GitHub tag or release:** per project policy `v1.0.0` is not tagged and no GitHub release is created. Push is commits to `main` only; the npm package version is the release identity.
 
 ## [0.0.2] — 2026-12-26
 
@@ -64,7 +103,7 @@ All notable changes to `pi-live-free-models` are documented in this file.
 - `Engine.sync`: dedupe `ProviderModelEntry` by `id` within one provider so duplicated vendor entries never inflate the served catalog
 
 ### Changed
-- Default branch is **`main`**; remote `master` branch deleted and must never be recreated (see `AGENTS.md` Git workflow)
+- Default branch is **`main`**; remote `master` branch deleted and must never be recreated (project policy: commits to `main` only, no tags, no GitHub releases)
 
 ## [0.0.1] — 2026-12-26
 
@@ -104,6 +143,3 @@ All notable changes to `pi-live-free-models` are documented in this file.
 
 ### Verified
 - E2E on real Pi session: `/live refresh` returns 9/9 channels ok; `opencode ok 10 free`; `/model` shows `free-opencode` models; `/live status` displays tier + quota lines. Publish blocker cleared.
-
-[0.0.1]: https://github.com/VadimAib/pi-live-free-models/releases/tag/v0.0.1
-[0.0.0]: https://github.com/VadimAib/pi-live-free-models/releases/tag/v0.0.0

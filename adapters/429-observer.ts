@@ -10,7 +10,7 @@
 // - numeric free-model limits are UNPUBLISHED; the third-party
 //   "200 req/hour/IP" figure must never be shipped as fact [142].
 
-import type { QuotaState } from "../lib/types";
+import type { QuotaState } from "../lib/types.ts";
 
 export interface Observation429 {
   providerId: string;

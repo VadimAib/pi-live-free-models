@@ -1,4 +1,4 @@
-// pi-live-free-models engine (spec-v0 sections 2-4, 6).
+// pi-live-free-models engine (decisions D1-D16).
 // Zero runtime dependencies (D11): node:* + global fetch only.
 // The engine owns HTTP hygiene (D8), snapshot/state I/O (D10) and
 // ProviderModelConfig mapping; adapters stay pure data (D2).
@@ -299,13 +299,18 @@ function effectiveReasoningMinLevel(overlay: Overlay, providerId: string): "low"
   return per?.reasoningMinLevel ?? overlay.reasoningMinLevel;
 }
 
-/** D15: true when the entry is solely an image/video generator (no text chat). */
+/** D15: true when the entry is solely an image/video generator (no text chat).
+ * When the adapter reports output modality, it is the deciding signal:
+ * image/video output without text => generation-only => hidden; text output
+ * present => the model can chat => kept (id hints never override reported
+ * modality). Without modality, fall back to model-id hints. */
 export function isImageVideoOnly(entry: ProviderModelEntry): boolean {
   const flags = entry.flags ?? {};
   const output = flags.output as string[] | undefined;
-  const input = entry.input ?? ["text"];
-  const genOutput = Array.isArray(output) && output.some((m) => m === "image" || m === "video");
-  if (genOutput && !input.includes("text")) return true;
+  if (Array.isArray(output) && output.length > 0) {
+    const gen = output.some((m) => m === "image" || m === "video");
+    return gen && !output.includes("text");
+  }
   // id-based fallback for catalogs that do not report output modality
   return IMAGE_VIDEO_ID_HINTS.test(entry.id.toLowerCase());
 }
@@ -614,6 +619,14 @@ export class Engine {
       }
       if (p.stability?.drift) lines.push(`  note: ${p.stability.drift}`);
     }
+    // B-source channels that have no profile (freellm / freellms fallback
+    // mirrors [81][82]) are otherwise invisible in /live status — surface them.
+    const known = new Set<string>([...profiles.map((p) => p.id), ...profiles.map((p) => p.providerId)]);
+    for (const [id, ch] of Object.entries(this.snapshot.channels)) {
+      if (known.has(id)) continue;
+      const age = ch.at ? `${Math.round((Date.now() - Date.parse(ch.at)) / 60_000)}m` : "never";
+      lines.push(`${id}: B-source mirror ok=${ch.ok} models=${ch.models} last=${age} [81][82]`);
+    }
     return lines;
   }
 
@@ -658,7 +671,11 @@ const bChannelEtagCache: Map<string, { etag?: string; lastModified?: string }> =
  * Feeds profiles with freeFilter mode "b-channel" (NIM [86], Gemini [89]).
  * Returns provider-id -> free model entries.
  */
-export async function syncBChannel(signal?: AbortSignal): Promise<{ providers: Record<string, ProviderModelEntry[]>; channels: Record<string, { ok: boolean; models: number; at: string }> }> {
+export async function syncBChannel(
+  signal?: AbortSignal,
+  /** previous snapshot channels; used to report the last-known model count on 304 */
+  prevChannels?: Record<string, { models?: number }>,
+): Promise<{ providers: Record<string, ProviderModelEntry[]>; channels: Record<string, { ok: boolean; models: number; at: string }> }> {
   const sources = [
     { id: "modelgrep", url: "https://modelgrep.com/api/v1/models?free=1", rpm: 60 },
     { id: "freellm", url: "https://raw.githubusercontent.com/open-free-llm-api/awesome-freellm-apis/main/status.json", rpm: 0 },
@@ -678,9 +695,12 @@ export async function syncBChannel(signal?: AbortSignal): Promise<{ providers: R
       },
     });
     const at = new Date().toISOString();
-    // 304 Not Modified — content unchanged, save the RPM for the next refresh [80]
+    // 304 Not Modified — content unchanged, save the RPM for the next refresh [80].
+    // Primary source alive and unchanged: do NOT pull fallback mirrors (D4),
+    // and report the previously known count so /live status stays honest.
     if (res.status === 304) {
-      channels[s.id] = { ok: true, models: channels[s.id]?.models ?? 0, at };
+      channels[s.id] = { ok: true, models: prevChannels?.[s.id]?.models ?? 0, at };
+      if (s.id === "modelgrep") break;
       continue;
     }
     if (!res.ok || typeof res.body !== "object") {

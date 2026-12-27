@@ -12,7 +12,7 @@
     "endpoint": "https://integrate.api.nvidia.com/v1/models",
     "auth": "none",
     "maxStalenessHours": 168,
-    "note": "no-key listing works but has NO free flag [86]"
+    "note": "no-key listing works but has NO free flag [86]; sync never calls this endpoint — discovery is B-channel only (modelgrep/freellm, `freeFilter.mode: b-channel`); endpoint kept as inference reference"
   },
   "freeFilter": { "mode": "b-channel" },
   "freeSignals": ["third-party-flag"],

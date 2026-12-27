@@ -10,6 +10,7 @@
   "catalog": {
     "adapter": "gemini-model-docs",
     "endpoint": null,
+    "auth": "none",
     "maxStalenessHours": 168,
     "extra": {
       "modelDocs": [

@@ -74,7 +74,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.8.1
+pi install npm:pi-live-free-models@1.8.2
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -194,6 +194,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.8.2:** fixed OrcaRouter free detection — `router-builtin` signal now matches models without `pricing` field even when `router` object is absent; added `no-pricing` signal for models with no `pricing` at all. `free-orcarouter` profile gained `no-pricing` so its 5 built-in models pass the free filter.
 - **1.8.1:** fixed `profiles/teamorouter.json` catalog endpoint — was `https://teamorouter.com/v1/models` (web frontend, returns HTML 404), corrected to `https://api.teamorouter.com/v1/models` (API, returns JSON). Leftover test `.bat` files removed. Version pinned as 1.8.1 across `package.json` / README / AGENTS.md / CHANGELOG; no tags, no GitHub releases — commits to `main` only per project policy.
 - **1.8.0:** fixed `engine.atomicWriteJson` Windows `EPERM` fallback — `catalog-snapshot.json`, `overlay.json` and `quota-state.json` are never silently lost after sync when `rename` fails (file open / antivirus hold). `loadOverlay` now merges missing defaults from `DEFAULT_OVERLAY` into an existing `overlay.json` on load, so new settings reach existing users automatically. Opt-in providers (`free-infron`, `free-teamorouter`, `free-orcarouter`) are enabled by default after installation; an explicit `/live provider <id> off` still wins. Version pinned as 1.8.0 across `package.json` / README / AGENTS.md / CHANGELOG; no tags, no GitHub releases — commits to `main` only per project policy.
 - **1.7.0:** startup catalog warm-up reworked to stale-while-revalidate — providers register immediately from `catalog-snapshot.json` (offline-safe, no network wait at boot); stale channels sync **concurrently** with a hard **8 s** deadline so a dead/slow endpoint no longer serial-blocks the rest; B-channel (modelgrep → NIM/Gemini) primed at startup; `session_start` joins the coalesced refresh instead of starting a competing sync; failures of single providers never wipe good snapshot data. Version pinned as 1.7.0 across `package.json` / README / AGENTS.md / CHANGELOG; no tags, no GitHub releases — commits to `main` only per project policy.

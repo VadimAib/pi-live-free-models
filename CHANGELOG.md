@@ -2,6 +2,11 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.8.2] — unreleased
+
+### Fixed
+- `adapters/openai-list.ts`: `router-builtin` signal now matches router models without any `pricing` field even when the `router` object is absent (OrcaRouter models carry no `router.builtin` flag). Added generic `no-pricing` signal — model with no `pricing` field at all is treated as free. OrcaRouter profile gained `no-pricing` signal so its 5 built-in models (`orcarouter/pod`, `orcarouter/free`, `orcarouter/fusion`, `orcarouter/fusion-flash`, `orcarouter/fusion-mini`) pass the free filter.
+
 ## [1.8.1] — unreleased
 
 ### Fixed

@@ -17,7 +17,7 @@
     "note": "No-key OpenAI-compatible router; OpenAI-compatible /v1/models responds HTTP 200. Free models detected via pricing.request === \"0.000000\": deepseek/deepseek-v4.1-flash-1214-free and z-ai/glm-5.3-flash-free (2 free models per live check; source [150] claims 4 but only 2 confirmed). No-auth inference is NOT verified (source 165: none verified). **Live check: HTTP 200 via VPN from RF** [150][165]"
   },
   "freeFilter": { "mode": "native" },
-  "freeSignals": ["price-zero", "router-builtin"],
+  "freeSignals": ["price-zero", "router-builtin", "no-pricing"],
   "quotas": [
     { "class": "none", "note": "5 built-in router models without pricing (orcarouter/pod, orcarouter/free, orcarouter/fusion, orcarouter/fusion-flash, orcarouter/fusion-mini); free status inferred from missing pricing field" }
   ],

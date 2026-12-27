@@ -23,7 +23,8 @@ pi-live-free-models/
 │   ├── engine.ts         sync engine: HTTP hygiene, snapshot/state I/O, mapping, B-channel
 │   ├── reasoning.test.ts unit tests for reasoning levels (node --test)
 │   ├── bchannel.test.ts  unit tests for B-channel mapping, D15 hiding, profile shape
-│   └── adapters.test.ts  import smoke tests for all adapters
+│   ├── adapters.test.ts  import smoke tests for all adapters
+│   └── live-command.test.ts end-to-end tests for the /live handler (mock Pi API, G3)
 ├── adapters/             D2 parsers (pure data in/out, no side effects)
 │   ├── openai-list.ts    standard parser 1 (OpenRouter/Kiko/Pollinations/Infron)
 │   ├── modelsdev-v2.ts   standard parser 2 (OpenCode models.dev v2)
@@ -73,7 +74,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.4.2
+pi install npm:pi-live-free-models@1.5.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -91,8 +92,9 @@ Commands (all `notify`-only, print/json-safe):
 | `/live off` | disable all `free-*` providers (persisted in overlay, immediate unregister) |
 | `/live on` | re-enable, re-register, sync (also enables all G2 opt-in providers such as Infron; precondition shown in `/live status`) |
 | `/live images on|off|status` | reveal/hide image/video-generation-only models (hidden by default; persisted in overlay) |
+| `/live provider` | list all providers with their effective enabled state |
 | `/live provider <id>` | show effective enabled state of one provider (`on` / `off` / opt-in / globally disabled) |
-| `/live provider <id> on|off` | enable/disable a single provider (persisted in overlay, immediate re-register) |
+| `/live provider <id> on|off` | enable/disable a single provider (persisted in overlay, immediate re-register + stale sync so the catalog is primed) |
 | `/live provider` (no args) | list all providers with their effective enabled state |
 
 **Default state:** all `free-*` providers are **enabled by default** after installation — free models appear in `/model` right away, no `/live on` required. `/live off` persists `enabled: false` in the overlay, so the next start respects it until you run `/live on`.
@@ -117,9 +119,11 @@ Reasoning levels are defined **only from direct provider signals** — never gue
 | Source | `reasoning` value | Meaning |
 |---|---|---|
 | Provider says `reasoning_effort: high` | `{ level: "high", source: "reasoning_effort" }` | confirmed level |
-| Provider says `supports_thinking: true` | `{ level: undefined, source: "supports_thinking" } | thinking confirmed, level unknown |
+| Provider declares `reasoning_effort` but gives no value | `{ level: undefined, source: "reasoning_effort" }` | parameter known, level unknown |
+| Provider says `supports_thinking: true` | `{ level: undefined, source: "supports_thinking" }` | thinking confirmed, level unknown |
 | Provider says `supports_thinking: false` | `{ level: "none", source: "supports_thinking" }` | confirmed no reasoning |
-| Provider docs say "thinking enabled" | `{ level: undefined, source: "agnes-docs" }` | fact confirmed, level unknown |
+| B-channel entry says `capabilities.reasoning: true` | `{ level: undefined, source: "capabilities.reasoning" }` | capability flag only, level unknown |
+| Vendor docs say "thinking enabled" | `{ level: "low"|"high", source: "agnes-docs" | "gemini-docs" | "groq-docs-table" | "models-dev" | "gemini-api" | "static-table" }` | docs-confirmed level from a named table/page |
 | Nothing reported | field absent (`undefined`) | data not available — not "confirmed no reasoning" |
 
 Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models below that level from `/model`. Models with unknown level are also hidden when the filter is active. Per-provider override via `overlay.providers[].reasoningMinLevel`.
@@ -129,7 +133,7 @@ Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models b
 ## Vendors (profiles)
 
 OpenRouter [85][134], Kilo AI Gateway `ai-gateway.kilo.ai/api/v1` [140][142] (D13 single host),
-OpenCode [143] (tier pending C1), Agnes AI model docs [133], Groq docs HTML table [79][136],
+OpenCode [143] (G1 — C1 no-key POST check done 2026-12-26, free models are list-only), Agnes AI model docs [133], Groq docs HTML table [79][136],
 Cline `recommended-models` [141], Infron G2 opt-in $5 [137],
 Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
 
@@ -194,6 +198,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.5.0:** release line finalized for npm publish — full docs consistency refresh (structure tree, D16 source table, `/live` command matrix, OpenCode C1 status), version pinned across `package.json` / README / AGENTS.md / CHANGELOG
 - **1.4.3:** `/live` subcommand dispatch fixed — `/live provider <id> <action>` and `/live images <sub>` now reach their branches (previously only bare forms worked); `lib/live-command.test.ts` handler tests; closed-world B-channel vendor mapping documented; shipped-file comments in English
 - **1.4.2:** `isImageVideoOnly` trusts the reported `output` modality (D15 hiding now works for B-channel/modelgrep image/video-only models); `/live provider <id> on` primes the catalog via stale sync; `teamorouter` is key-gated via `TEAMO_API_KEY` (catalog `auth: bearer`); `gemini` profile validation fixed (`catalog.auth`); relative imports use explicit `.ts` extensions; adapter import smoke tests added
 

@@ -2,6 +2,17 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.5.0] — 2026-12-27
+
+### Changed
+- Release line finalized for npm publish: version pinned as 1.5.0 across `package.json`, `README.md`, `AGENTS.md`; no tags, no GitHub releases — commits to `main` only per project policy
+- Full docs consistency refresh: structure tree includes `lib/live-command.test.ts`; D16 reasoning source table completes the D16 spec row-by-row; OpenCode C1 marked done (G1 tier flip); `/live` command matrix covers all six subcommands
+- Closed-world B-channel vendor mapping documented (AGENTS.md / README): `B_CHANNEL_VENDOR_MAP` maps only vendors with a registered free-* provider; unmapped vendors are intentionally dropped
+
+### Fixed
+- `/live` subcommand dispatch matched the full argument string, so `/live provider <id> <action>` and `/live images <sub>` fell through to "unknown subcommand"; now dispatches on the first token (caught by `lib/live-command.test.ts`)
+- Shipped-file doc comments in `lib/types.ts` and `adapters/openai-list.ts` translated to English to match the shipped docs
+
 ## [1.4.3] — 2026-12-27
 
 ### Fixed

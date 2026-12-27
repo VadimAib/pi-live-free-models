@@ -131,6 +131,17 @@ function apiKeyFor(p: Profile): string | undefined {
   return `$${env}`;
 }
 
+/** Combine AbortSignals so the combined signal aborts when any source aborts. */
+function combineSignals(...signals: (AbortSignal | undefined)[]): AbortSignal | undefined {
+  const active = signals.filter((s): s is AbortSignal => Boolean(s));
+  if (active.length === 0) return undefined;
+  if (active.length === 1) return active[0];
+  const controller = new AbortController();
+  for (const s of active) s.addEventListener("abort", () => controller.abort(), { once: true });
+  if (active.some((s) => s.aborted)) controller.abort();
+  return controller.signal;
+}
+
 // ------------------------------------------------------------- the factory
 
 export default async function (pi: ExtensionAPI) {
@@ -264,26 +275,95 @@ export default async function (pi: ExtensionAPI) {
     return forced.filter((r) => r.status === "fulfilled").map((r) => r.value);
   };
 
-  // D5/D12: prime the snapshot before registering providers so free models
-  // are available in /model immediately after installation (no /live on
-  // required). On a fresh install every channel is stale, so this performs
-  // the first network sync and fills snapshot.providers before registerAll().
-  await syncStale();
-
+  // D1/D12: register providers immediately so /model serves the snapshot
+  // offline-first (stale-while-revalidate). Network refresh is warmed in the
+  // background by startupRefresh() and never blocks provider registration or
+  // boot. On a fresh install the snapshot is empty, so models appear once the
+  // background sync completes instead of delaying startup.
   registerAll();
+
+  // One coalesced startup refresh shared with session_start — no duplicate
+  // network hits, and failures of single providers never wipe good snapshot data.
+  let refreshInFlight: Promise<void> | null = null;
+
+  /** Stale-while-revalidate startup refresh (D1: never blocks startup).
+   *  - stale channels sync CONCURRENTLY: a dead/slow endpoint does not
+   *    serial-block the rest
+   *  - hard 8 s deadline aborts lingering requests
+   *  - B channel (modelgrep -> NIM/Gemini) primed too, ETag-cached
+   *  - only the originator reports via onSummary
+   */
+  const startupRefresh = async (
+    signal?: AbortSignal,
+    onSummary?: (s: { ok: number; total: number; bOk: number; elapsed: number }) => void,
+  ): Promise<void> => {
+    if (refreshInFlight) return refreshInFlight;
+    refreshInFlight = (async () => {
+      const started = Date.now();
+      let ok = 0,
+        bOk = 0,
+        total = 0;
+      try {
+        const deadlineController = new AbortController();
+        const deadlineTimer = setTimeout(() => deadlineController.abort(), 8_000);
+        const signal_ = combineSignals(signal, deadlineController.signal);
+
+        const stale = profiles.filter(
+          (p) =>
+            p.role === "register" &&
+            isEnabled(p) &&
+            p.catalog &&
+            p.catalog.endpoint !== null &&
+            engine.channelStale(p),
+        );
+        total = stale.length;
+
+        // concurrent per-profile syncs; a slow/dead endpoint does not stall the others
+        const settled = await Promise.allSettled(stale.map((p) => syncOne(p, signal_)));
+        clearTimeout(deadlineTimer);
+        ok = settled.filter((r) => r.status === "fulfilled" && r.value.ok).length;
+
+        // B channel primed at startup (modelgrep -> NIM/Gemini [80][81][82])
+        try {
+          const b = await syncBChannel(signal_, engine.snapshotForWrite().channels);
+          for (const [vendor, entries] of Object.entries(b.providers)) {
+            const target = B_CHANNEL_VENDOR_MAP[vendor.toLowerCase()];
+            if (target) engine.mergeExternal(target, entries, b.channels["modelgrep"]?.at ?? new Date().toISOString());
+          }
+          engine.mergeBChannelChannels(b.channels);
+          bOk = Object.values(b.channels).filter((c) => c.ok).length;
+        } catch (err) {
+          console.error(`pi-live-free-models: b-channel startup refresh failed: ${String(err)}`);
+        }
+
+        await saveSnapshot(engine.snapshotForWrite());
+        await saveQuotaState(engine.quota);
+      } catch (err) {
+        console.error(`pi-live-free-models: startup refresh failed: ${String(err)}`);
+      }
+      onSummary?.({ ok, total, bOk, elapsed: Date.now() - started });
+    })();
+    return refreshInFlight;
+  };
+
+  // warm the catalog without blocking boot; session_start joins this promise
+  registerAll();
+  void startupRefresh();
 
   // ------------------------------------------------- D8: event triggers
 
   pi.on("session_start", async (_event, ctx) => {
-    // Offline-safe boot (D1): catalog already served from the snapshot.
-    // Kick the sync without blocking anything; notify on completion.
-    // ctx goes stale after the first await (Pi rule) -> capture ui up front.
+    // Join the coalesced startup refresh launched at extension load — never
+    // start a competing sync. Notify once when the warm-up settles.
     const notify = ctx.ui.notify.bind(ctx.ui);
-    void syncStale(ctx.signal).then(async (results) => {
-      await saveQuotaState(engine.quota);
-      const ok = results.filter((r) => r.ok).length;
-      notify(`pi-live-free-models: background sync ${ok}/${results.length || 0} channels ok`, "info");
-    });
+    const p = refreshInFlight ?? (refreshInFlight = startupRefresh(ctx.signal));
+    void p.then(
+      () =>
+        notify(
+          "pi-live-free-models: startup catalog warm-up complete — free models served from snapshot",
+          "info",
+        ),
+    );
   });
 
   pi.on("model_select", async (event, ctx) => {

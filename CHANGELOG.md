@@ -2,6 +2,14 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.7.0] — unreleased
+
+### Changed
+- Startup catalog warm-up reworked to **stale-while-revalidate**: `registerAll()` runs before any network sync, so `/model` serves `catalog-snapshot.json` immediately (offline-safe, no network wait at boot). Stale channels sync **concurrently** (`Promise.allSettled`) under a hard **8 s** deadline — a dead/slow endpoint no longer serial-blocks the rest and never wipes good snapshot data.
+- B-channel (modelgrep → NIM/Gemini) now **primed at startup** via `syncBChannel` with ETag/304 handling; previously only refreshed on explicit `/live refresh`.
+- `session_start` joins the coalesced `startupRefresh` promise instead of launching a duplicate `syncStale()` — no competing network hits right after boot.
+- Version pinned as 1.7.0 across `package.json`, `README.md`, `AGENTS.md`, `CHANGELOG.md`; no tags, no GitHub releases — commits to `main` only per project policy.
+
 ## [1.6.0] — 2026-12-27
 
 ### Removed

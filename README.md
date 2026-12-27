@@ -74,7 +74,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.6.0
+pi install npm:pi-live-free-models@1.7.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -194,6 +194,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.7.0:** startup catalog warm-up reworked to stale-while-revalidate — providers register immediately from `catalog-snapshot.json` (offline-safe, no network wait at boot); stale channels sync **concurrently** with a hard **8 s** deadline so a dead/slow endpoint no longer serial-blocks the rest; B-channel (modelgrep → NIM/Gemini) primed at startup; `session_start` joins the coalesced refresh instead of starting a competing sync; failures of single providers never wipe good snapshot data. Version pinned as 1.7.0 across `package.json` / README / AGENTS.md / CHANGELOG; no tags, no GitHub releases — commits to `main` only per project policy.
 - **1.6.0:** removed `nararouter` (pay-as-you-go pricing confirmed, not free) and `freerouter` (HTTP 530, unreachable even with VPN from RF) — 100% non-free providers dropped; `teamorouter` free signal changed from `pricing.request` to `suffix:-free` (5 models: deepseek-flash-1214-free, deepseek-flash-free, deepseek-v4-flash-free, gemini-4-hydrogen-free, glm-5.3-flash-free); `orcarouter` free signal changed from `pricing.request` to `router-builtin` (5 built-in models: orcarouter/pod, orcarouter/free, orcarouter/fusion, orcarouter/fusion-flash, orcarouter/fusion-mini); `openai-list.ts` gains `router-builtin` signal handling; version pinned across `package.json` / README / AGENTS.md / CHANGELOG
 - **1.5.0:** release line finalized for npm publish — full docs consistency refresh (structure tree, D16 source table, `/live` command matrix, OpenCode C1 status), version pinned across `package.json` / README / AGENTS.md / CHANGELOG
 - **1.4.3:** `/live` subcommand dispatch fixed — `/live provider <id> <action>` and `/live images <sub>` now reach their branches (previously only bare forms worked); `lib/live-command.test.ts` handler tests; closed-world B-channel vendor mapping documented; shipped-file comments in English

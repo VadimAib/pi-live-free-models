@@ -117,10 +117,10 @@ Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
   Feeds `free-nim` and `free-gemini` via B_CHANNEL_VENDOR_MAP [158].
 
 **No-key inference routers (opt-in, disabled by default, `/live on` to enable):**
-- NaraRouter `free-nararouter` (router.bynara.id) — up to 7M tokens/day + 10 req/min, up to 51 models per [150]. Live check: HTTP 000, may require VPN from RF.
-- FreeRouter `free-freerouter` (freerouter.eu.cc) — 1 model qwen3.8-max, 100 req/min reset every 60 s per [150]. Live check: HTTP 000, may require VPN from RF.
-- TeamoRouter `free-teamorouter` (teamorouter.com) — 2 free DeepSeek models, 1M ctx per [150]. Live check: HTTP 401, requires x-api-key.
-- OrcaRouter `free-orcarouter` (orcarouter.ai) — 4 free endpoints per [150]. Live check: HTTP 301 Cloudflare redirect.
+- NaraRouter `free-nararouter` (router.bynara.id) — up to 7M tokens/day + 10 req/min, up to 51 models per [150]. Live check: connection failed even with VPN from RF; endpoint may be blocked or down.
+- FreeRouter `free-freerouter` (freerouter.eu.cc) — 1 model qwen3.8-max, 100 req/min reset every 60 s per [150]. Live check: connection failed even with VPN from RF; endpoint may be blocked or down.
+- TeamoRouter `free-teamorouter` (teamorouter.com) — 2 free DeepSeek models claimed by [150]. Live check: HTTP 401 requiring x-api-key; no no-key path confirmed (source [165]). Marked key-gated — enable only if you have a key.
+- OrcaRouter `free-orcarouter` (orcarouter.ai) — 4 free endpoints claimed by [150]. Live check: HTTP 200 via VPN from RF; 2 free models confirmed via `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free).
   All four are `optIn`, `auth: none`, no API key, `c1Pending` (no-auth inference not verified per [165]);
   may require VPN from the Russian Federation; small quotas — test before relying.
 
@@ -196,10 +196,10 @@ The following items were identified during the integration of modelgrep discover
 | Provider | Status | What to verify |
 |---|---|---|
 | free-modelgrep | OK HTTP 200, ?free=1 works | B-channel mapping via B_CHANNEL_VENDOR_MAP for all vendors in the feed; capabilities.reasoning boolean vs D16 reasoning level |
-| free-nararouter | FAIL HTTP 000 (VPN from RF needed) | OpenAI-compatible /v1/models list; model names; price-zero free status; reasoning levels |
-| free-freerouter | FAIL HTTP 000 (VPN from RF needed) | Single model qwen3.8-max; free status; context window |
-| free-teamorouter | FAIL HTTP 401 (requires x-api-key) | Whether a no-key path exists; source [150] claims no key but live check contradicts |
-| free-orcarouter | FAIL HTTP 301 (Cloudflare) | 4 free endpoints (deepseek-v4-flash-free, qwen3.8-27b-free, …) |
+| free-nararouter | FAIL connection failed even with VPN from RF | Endpoint may be blocked or down; no further action possible |
+| free-freerouter | FAIL connection failed even with VPN from RF | Endpoint may be blocked or down; no further action possible |
+| free-teamorouter | FAIL HTTP 401 (requires x-api-key) | No no-key path confirmed (source [165]); marked key-gated in profile |
+| free-orcarouter | OK HTTP 200 via VPN from RF | 2 free models confirmed (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free); source [150] claims 4 |
 
 ### Code improvements
 

@@ -289,7 +289,13 @@ export function toProviderModel(h: {
     input: h.input ?? ["text"],
     cost: { ...ZERO_COST },
     contextWindow: h.contextWindow ?? null,
-    maxTokens: h.maxTokens ?? null,
+    // D16: never hardcode provider-specific limits, but null maxTokens causes
+    // Pi to truncate responses immediately (thinking tokens consume the
+    // entire budget and nothing is left for the actual answer). A sane
+    // fallback prevents the "Response was truncated before completion"
+    // error for providers that omit max_completion_tokens (e.g. orcarouter
+    // free models report pricing.request=0 but no max_completion_tokens).
+    maxTokens: h.maxTokens ?? 8192,
     reasoning: h.reasoning,
     flags: {
       ...flags,

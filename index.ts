@@ -202,6 +202,12 @@ export default async function (pi: ExtensionAPI) {
     for (const name of registered.splice(0)) pi.unregisterProvider(name);
   };
 
+  /** Re-apply overlay enabled states to the registered provider set. */
+  const reRegister = () => {
+    unregisterAll();
+    registerAll();
+  };
+
   // ------------------------------------------------- D8: sync machinery
 
   const syncOne = async (p: Profile, signal?: AbortSignal): Promise<SyncResult> => {
@@ -344,6 +350,19 @@ export default async function (pi: ExtensionAPI) {
         return ["on", "off", "status"]
           .filter((a) => a.startsWith(parts[1] ?? ""))
           .map((v) => ({ value: v, label: v }));
+      if (parts[0] === "provider") {
+        if (parts.length === 2) {
+          return profiles
+            .map((p) => ({ value: p.providerId, label: p.providerId }))
+            .filter((c) => c.value.startsWith(parts[1] ?? ""));
+        }
+        if (parts.length === 3) {
+          return ["on", "off", "status"]
+            .filter((a) => a.startsWith(parts[2] ?? ""))
+            .map((v) => ({ value: v, label: v }));
+        }
+        return [];
+      }
       return [];
     },
     handler: async (args, ctx) => {
@@ -351,7 +370,7 @@ export default async function (pi: ExtensionAPI) {
       switch (sub) {
         case "":
         case "help":
-          ctx.ui.notify("usage: /live refresh|status|off|on|images", "info");
+          ctx.ui.notify("usage: /live refresh|status|off|on|images|provider", "info");
           return;
         case "refresh": {
           const notify = ctx.ui.notify.bind(ctx.ui);
@@ -435,8 +454,68 @@ export default async function (pi: ExtensionAPI) {
           }
           return;
         }
+        case "provider": {
+          const notify = ctx.ui.notify.bind(ctx.ui);
+          const rest = (args ?? "").replace(/^provider\s*/i, "").trim();
+          const parts = rest.split(/\s+/).filter(Boolean);
+          const target = parts[0];
+          const action = parts[1];
+          if (!target) {
+            // list every provider with its effective enabled state
+            const lines = profiles.map((p) => {
+              const per = overlay.providers?.[p.id];
+              let state: string;
+              if (!isOn()) state = "disabled globally (/live off)";
+              else if (p.optIn && per?.enabled !== true) state = "opt-in (off)";
+              else if (per?.enabled === false) state = "off";
+              else state = "on";
+              return `  ${p.providerId} (${p.id}): ${state}`;
+            });
+            notify(`pi-live-free-models providers:\n${lines.join("\n")}`, "info");
+            return;
+          }
+          const p = profiles.find((x) => x.providerId === target || x.id === target);
+          if (!p) {
+            ctx.ui.notify(`pi-live-free-models: unknown provider "${target}" - run /live provider to list`, "error");
+            return;
+          }
+          overlay.providers ??= {};
+          overlay.providers[p.id] ??= {};
+          if (!action || action === "status") {
+            const per = overlay.providers[p.id];
+            let state: string;
+            if (!isOn()) state = "disabled globally (/live off)";
+            else if (p.optIn && per?.enabled !== true) state = "opt-in (off)";
+            else if (per?.enabled === false) state = "off";
+            else state = "on";
+            ctx.ui.notify(`pi-live-free-models: ${p.providerId} is ${state}`, "info");
+            return;
+          }
+          if (action === "on" || action === "enable") {
+            overlay.providers[p.id].enabled = true;
+            await saveOverlay(overlay);
+            reRegister();
+            notify(`pi-live-free-models: ${p.providerId} enabled (persisted in overlay)`, "info");
+            return;
+          }
+          if (action === "off" || action === "disable") {
+            const active = ctx.model?.provider;
+            overlay.providers[p.id].enabled = false;
+            await saveOverlay(overlay);
+            reRegister();
+            notify(
+              active === p.providerId
+                ? `pi-live-free-models: ${p.providerId} disabled; active model ${active} is being disabled — switch via /model first`
+                : `pi-live-free-models: ${p.providerId} disabled (persisted in overlay)`,
+              "warning",
+            );
+            return;
+          }
+          ctx.ui.notify(`pi-live-free-models: usage: /live provider <id> on|off|status`, "error");
+          return;
+        }
         default:
-          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on|images`, "error");
+          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on|images|provider`, "error");
       }
     },
   });

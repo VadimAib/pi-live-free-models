@@ -83,8 +83,22 @@ Commands (all `notify`-only, print/json-safe):
 | `/live off` | disable all `free-*` providers (persisted in overlay, immediate unregister) |
 | `/live on` | re-enable, re-register, sync (also enables all G2 opt-in providers such as Infron; precondition shown in `/live status`) |
 | `/live images on|off|status` | reveal/hide image/video-generation-only models (hidden by default; persisted in overlay) |
+| `/live provider <id>` | show effective enabled state of one provider (`on` / `off` / opt-in / globally disabled) |
+| `/live provider <id> on|off` | enable/disable a single provider (persisted in overlay, immediate re-register) |
+| `/live provider` (no args) | list all providers with their effective enabled state |
 
 **Default state:** all `free-*` providers are **enabled by default** after installation — free models appear in `/model` right away, no `/live on` required. `/live off` persists `enabled: false` in the overlay, so the next start respects it until you run `/live on`.
+
+### Per-provider enable/disable
+
+If you don't have an API key for a particular provider (or simply don't want its models in `/model`), you can disable it individually without touching the others:
+
+- `/live provider free-nim off` — hide just `free-nim` (persisted in overlay, takes effect immediately)
+- `/live provider free-nim on` — bring it back
+- `/live provider free-nim status` — check its effective state
+- `/live provider` — list all providers with their current state
+
+This is independent of `/live off|on` (which toggles *all* providers at once) and of the per-provider G2 opt-in logic. A provider disabled via `/live provider <id> off` is unregistered immediately and its models disappear from `/model`.
 
 Image/video-generation-only models (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling and similar) are **hidden from `/model` by default** — Pi is used for text generation, not image/video. Run `/live images on` to reveal them, `/live images off` to hide again, `/live images status` to see how many are hidden.
 
@@ -184,6 +198,7 @@ unverified-tier line for OpenCode.
 - **D16 (1.3.0):** reasoning levels from provider signals only; `reasoningMinLevel` overlay filter; `/live status` reasoning counts
 - `agnes-model-docs`: fixed model ID and context-window extraction from wiki.agnes-ai.com doc pages. The model id is now anchored to the «Model» label (`Model agnes-3.0-flash`) instead of the first stray backtick token on the page (nav/code examples/JSX tag names), which previously produced id `code`. Context window now reads `512K` immediately after the label instead of skipping to a later `65,536 tokens`. Free status and reasoning level parsing unchanged.
 - **E2E on real Pi session:** verified — `/live refresh` syncs all enabled channels, `/model` surfaces free models from registered providers, `/live status` shows tier + quota lines per provider. Publish blocker cleared.
+- **1.4.0:** new `/live provider <id> on|off|status` command — enable/disable individual free-* providers (e.g. hide those you have no API key for). State is persisted in overlay.json and survives restarts. Independent of `/live off|on` (all-providers toggle) and G2 opt-in logic. Autocompletion for provider ids added.
 
 
 

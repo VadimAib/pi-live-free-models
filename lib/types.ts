@@ -100,10 +100,10 @@ export interface AdapterInput {
   raw: unknown;
 }
 
-/** Диапазон уровней мышления, подтверждённый провайдером напрямую. */
+/** The range of reasoning levels, confirmed directly by the provider. */
 export type ReasoningLevel = "none" | "low" | "medium" | "high" | "max";
 
-/** Проверяет, что строка — допустимый уровень мышления. Не доверяет незнакомым значениям из HTML/API. */
+/** Checks that a string is a valid reasoning level. Does not trust unfamiliar values from HTML/API. */
 export function safeReasoningLevel(v: unknown): ReasoningLevel | undefined {
   if (typeof v === "string") {
     const lv = v.toLowerCase();
@@ -112,13 +112,13 @@ export function safeReasoningLevel(v: unknown): ReasoningLevel | undefined {
   return undefined;
 }
 
-/** Информация о мышлении модели — только провайдер-сигналы, без угадываний по id. */
+/** Model reasoning info — provider signals only, no guessing from model id. */
 export interface ReasoningInfo {
-  /** Уровень мышления, если провайдер указал его явно. иначе отсутствует/undefined. */
+  /** The reasoning level, if the provider stated it explicitly; otherwise absent/undefined. */
   level?: ReasoningLevel;
-  /** Декларированный провайдером лимит thinking-токенов (если есть в API). */
+  /** Provider-declared thinking-token limit (when present in the API). */
   maxTokens?: number;
-  /** Источник данных: имя поля в ответе провайдера, например "reasoning_effort", "supports_thinking". */
+  /** Data source: the name of the provider response field, e.g. "reasoning_effort", "supports_thinking". */
   source: string;
 }
 

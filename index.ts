@@ -351,12 +351,16 @@ export default async function (pi: ExtensionAPI) {
         if (parts.length === 1)
           return profiles.map((p) => ({ value: p.providerId, label: p.providerId }));
         if (parts.length === 2) {
+          const prefix = parts[1];
           const ids = profiles
             .map((p) => p.providerId)
-            .filter((v) => v.startsWith(parts[1]))
+            .filter((v) => v.startsWith(prefix))
             .map((v) => ({ value: v, label: v }));
+          // after a fully typed id the next token is an action; otherwise the
+          // prefix filters actions too
+          const isFullId = profiles.some((p) => p.providerId === prefix);
           const acts = ["on", "off", "status"]
-            .filter((a) => a.startsWith(parts[1]))
+            .filter((a) => (isFullId ? true : a.startsWith(prefix)))
             .map((v) => ({ value: v, label: v }));
           return [...ids, ...acts];
         }
@@ -369,7 +373,9 @@ export default async function (pi: ExtensionAPI) {
         .map((v) => ({ value: v, label: v }));
     },
     handler: async (args, ctx) => {
-      const sub = (args ?? "").trim().toLowerCase();
+      // dispatch on the FIRST token only: "/live provider x on" must reach
+      // the provider branch even though the full string differs from "provider"
+      const sub = ((args ?? "").trim().split(/\s+/)[0] ?? "").toLowerCase();
       switch (sub) {
         case "":
         case "help":

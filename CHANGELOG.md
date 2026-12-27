@@ -2,6 +2,19 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.4.3] — 2026-12-27
+
+### Fixed
+- `/live` dispatch: the subcommand was matched against the **full** argument string, so `/live provider <id> <action>` and `/live images <sub>` fell through to "unknown subcommand" (only the bare forms worked). Now dispatches on the first token
+- shipped-file doc comments in `lib/types.ts` and `adapters/openai-list.ts` translated to English to match the shipped docs
+
+### Added
+- `lib/live-command.test.ts` — 11 end-to-end tests for the `/live` handler (factory + mock Pi API, network blocked, isolated `PI_CODING_AGENT_DIR`); caught the dispatch bug above
+- `.dev/adr/` — ADR 0001–0003 (no bundled snapshot; D16 unknown-reasoning hiding; B-channel chain + closed-world vendor dropping)
+
+### Changed
+- B-channel vendor mapping closed as a documented design decision (closed-world `B_CHANNEL_VENDOR_MAP`): AGENTS.md / README open items retired
+
 ## [1.4.2] — 2026-12-27
 
 ### Fixed

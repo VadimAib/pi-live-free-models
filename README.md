@@ -136,7 +136,9 @@ Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
 **No-key discovery (read-only, not inference):**
 - modelgrep.com `free-modelgrep` — `catalog-only` profile; consumed as the primary B-channel source
   `GET https://modelgrep.com/api/v1/models?free=1` (60 RPM/IP, CORS-open, no key, metadata only).
-  Feeds `free-nim` and `free-gemini` via B_CHANNEL_VENDOR_MAP [158].
+  Feeds `free-nim` and `free-gemini` via B_CHANNEL_VENDOR_MAP [158]. The map is closed-world by
+  design: it maps only vendors with a registered free-* provider (`nvidia* -> free-nim`,
+  `google* -> free-gemini`); other feed vendors have no provider to serve them and are dropped.
 
 **No-key inference routers (opt-in, disabled by default, `/live on` to enable):**
 - NaraRouter `free-nararouter` (router.bynara.id) — up to 7M tokens/day + 10 req/min, up to 51 models per [150]. Live check: connection failed even with VPN from RF; endpoint may be blocked or down.
@@ -192,6 +194,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.4.3:** `/live` subcommand dispatch fixed — `/live provider <id> <action>` and `/live images <sub>` now reach their branches (previously only bare forms worked); `lib/live-command.test.ts` handler tests; closed-world B-channel vendor mapping documented; shipped-file comments in English
 - **1.4.2:** `isImageVideoOnly` trusts the reported `output` modality (D15 hiding now works for B-channel/modelgrep image/video-only models); `/live provider <id> on` primes the catalog via stale sync; `teamorouter` is key-gated via `TEAMO_API_KEY` (catalog `auth: bearer`); `gemini` profile validation fixed (`catalog.auth`); relative imports use explicit `.ts` extensions; adapter import smoke tests added
 
 - `groq`: `auth` changed from `"none"` to `"bearer"`; engine skips catalog sync when no bearer key is configured (no more `HTTP 401` on sync)
@@ -219,7 +222,7 @@ The following items were identified during the integration of modelgrep discover
 
 | Provider | Status | What to verify |
 |---|---|---|
-| free-modelgrep | OK HTTP 200, ?free=1 works | `m.capabilities.reasoning` handled as unknown D16 level with `source: "capabilities.reasoning"` (done, 1.4.2); B-channel vendor mapping — unmapped vendors still land under `"unknown"` and are dropped |
+| free-modelgrep | OK HTTP 200, ?free=1 works | CLOSED: `m.capabilities.reasoning` treated as unknown D16 level with `source: "capabilities.reasoning"` (done, 1.4.2); B-channel vendor mapping is closed-world by design — `B_CHANNEL_VENDOR_MAP` maps only vendors with a registered provider (nvidia*/google*); unmapped vendors are intentionally dropped (no provider to serve them) |
 | free-nararouter | FAIL connection failed even with VPN from RF | Endpoint may be blocked or down; no further action possible |
 | free-freerouter | FAIL connection failed even with VPN from RF | Endpoint may be blocked or down; no further action possible |
 | free-teamorouter | FAIL HTTP 401 (requires x-api-key) | No no-key path confirmed (source [165]); 1.4.2: key-gated via `TEAMO_API_KEY` (`credential.env`, catalog `auth: bearer`) — catalog stays empty until the key is set |

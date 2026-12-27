@@ -93,8 +93,8 @@ export const openaiList: Adapter = ({ profile, raw }) => {
       flags.staticTable = true;
     }
     const raw = m as Record<string, unknown>;
-    // reasoning_effort из схемы параметров провайдера (OpenAI-compatible): low | medium | high.
-    // Если провайдер объявил поддержку параметра, но не отдал конкретное значение — уровень неизвестен.
+    // reasoning_effort from the provider's parameter schema (OpenAI-compatible): low | medium | high.
+    // If the provider declared support for the parameter but gave no concrete value, the level is unknown.
     let reasoning: ReasoningInfo | undefined;
     const supportedParams = Array.isArray(m.supported_parameters) ? m.supported_parameters : [];
     if (supportedParams.includes("reasoning_effort")) {
@@ -105,7 +105,7 @@ export const openaiList: Adapter = ({ profile, raw }) => {
         reasoning = { level: undefined, maxTokens: undefined, source: "reasoning_effort" };
       }
     }
-    // supports_thinking / reasoning как флаг наличия мышления (без уровня)
+    // supports_thinking / reasoning as a flag for the presence of reasoning (no level)
     const thinking = raw.supports_thinking ?? raw.reasoning;
     if (!reasoning && typeof thinking === "boolean") {
       reasoning = thinking

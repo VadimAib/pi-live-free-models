@@ -74,7 +74,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.8.5
+pi install npm:pi-live-free-models@1.8.6
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -192,6 +192,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.8.6:** fixed `profiles/orcarouter.json` — corrected `baseUrl` and `catalog.endpoint` from `https://orcarouter.ai` to `https://api.orcarouter.ai`; OrcaRouter API lives at `api.orcarouter.ai` (web site returns HTML 404 for API paths). This was the cause of 404 errors on `/v1/chat/completions` calls.
 - **1.8.5:** fixed OrcaRouter free detection — removed `no-pricing` signal (caught non-free `oc-*` models), restored `router-builtin` requiring `router.builtin === true`, added `request-zero` signal for `pricing.request === "0"` models. `free-orcarouter` now detects exactly 7 free models (5 orcarouter built-in routers + deepseek-v4.1-flash-1214-free + glm-5.3-flash-free) instead of all 220 catalog models.
 - **1.8.4:** fixed `profiles/orcarouter.json` — added `credential.env: ORCAROUTER_API_KEY`; live test confirmed `/v1/chat/completions` returns `Invalid API key` without a valid key (even with dummy key). Catalog sync works without key; inference requires key from orcarouter.ai dashboard.
 - **1.8.3:** removed `free-teamorouter` provider — live price check confirms all `-free` models carry non-zero prices on TeamoRouter (e.g. DeepSeek Flash 1214 Free: Input $0.15 / Output $0.6; Gemini 4 Hydrogen Free: Input $1.5 / Output $7.5). Suffix `-free` is marketing, not actual free access. API returns `insufficient_balance` — provider requires payment. Profile `profiles/teamorouter.json` deleted.

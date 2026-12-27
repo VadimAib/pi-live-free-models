@@ -2,6 +2,11 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.8.6] — unreleased
+
+### Fixed
+- `profiles/orcarouter.json`: corrected `baseUrl` and `catalog.endpoint` from `https://orcarouter.ai` to `https://api.orcarouter.ai` — OrcaRouter API lives at `api.orcarouter.ai` (web site at `orcarouter.ai` returns HTML 404 for API paths). This was the cause of 404 errors on chat/completions calls.
+
 ## [1.8.5] — unreleased
 
 ### Fixed

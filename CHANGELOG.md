@@ -2,6 +2,11 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.8.7] — unreleased
+
+### Fixed
+- `adapters/openai-list.ts`: `isZero` now handles zero price strings like `"0.000000"` (previously only `"0"` and `"0.0"` were recognised). OrcaRouter models with `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free) now pass the `request-zero` free filter and appear in `/model`.
+
 ## [1.8.6] — unreleased
 
 ### Fixed

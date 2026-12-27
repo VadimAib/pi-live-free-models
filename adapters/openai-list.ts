@@ -21,8 +21,14 @@ interface OpenAiModel {
   [k: string]: unknown;
 }
 
-const isZero = (v: unknown): boolean =>
-  v === "0" || v === 0 || (typeof v === "string" && v === "0.0");
+const isZero = (v: unknown): boolean => {
+  if (v === null || v === undefined) return false;
+  if (typeof v === "string") {
+    if (v === "") return false;
+    return Number(v) === 0;
+  }
+  return v === 0;
+};
 const isSentinel = (v: unknown): boolean => v === "-1" || v === -1;
 
 /** true when the model carries any non-zero price field (pollinations-style pricing objects too) */

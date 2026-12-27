@@ -74,7 +74,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.8.6
+pi install npm:pi-live-free-models@1.8.7
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -192,6 +192,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.8.7:** fixed `isZero` in `adapters/openai-list.ts` — now handles zero price strings like `"0.000000"` (previously only `"0"` and `"0.0"`). OrcaRouter models with `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free) now pass the `request-zero` free filter and appear in `/model`.
 - **1.8.6:** fixed `profiles/orcarouter.json` — corrected `baseUrl` and `catalog.endpoint` from `https://orcarouter.ai` to `https://api.orcarouter.ai`; OrcaRouter API lives at `api.orcarouter.ai` (web site returns HTML 404 for API paths). This was the cause of 404 errors on `/v1/chat/completions` calls.
 - **1.8.5:** fixed OrcaRouter free detection — removed `no-pricing` signal (caught non-free `oc-*` models), restored `router-builtin` requiring `router.builtin === true`, added `request-zero` signal for `pricing.request === "0"` models. `free-orcarouter` now detects exactly 7 free models (5 orcarouter built-in routers + deepseek-v4.1-flash-1214-free + glm-5.3-flash-free) instead of all 220 catalog models.
 - **1.8.4:** fixed `profiles/orcarouter.json` — added `credential.env: ORCAROUTER_API_KEY`; live test confirmed `/v1/chat/completions` returns `Invalid API key` without a valid key (even with dummy key). Catalog sync works without key; inference requires key from orcarouter.ai dashboard.

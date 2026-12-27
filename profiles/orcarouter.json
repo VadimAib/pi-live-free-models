@@ -7,7 +7,7 @@
   "optIn": true,
   "c1Pending": true,
   "api": "openai-completions",
-  "baseUrl": "https://api.orcarouter.ai",
+  "baseUrl": "https://api.orcarouter.ai/v1",
   "credential": { "env": "ORCAROUTER_API_KEY", "optional": true },
   "catalog": {
     "adapter": "openai-list",

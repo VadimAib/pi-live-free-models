@@ -54,16 +54,16 @@ function isFreeNative(profile: { freeSignals: string[] }, m: OpenAiModel): boole
   }
   for (const s of signals) {
     if (s.startsWith("suffix:") && m.id.endsWith(s.slice("suffix:".length))) return true;
-    // OrcaRouter-style: router models without any pricing field are free [150]
+    // OrcaRouter-style: built-in router models without pricing are free [150]
     if (s === "router-builtin") {
       const r = (m as Record<string, unknown>).router as Record<string, unknown> | undefined;
       const p = m.pricing;
-      if ((!r || (r as { builtin?: unknown }).builtin === true) && (!p || Object.keys(p).length === 0)) return true;
+      if (r && (r as { builtin?: unknown }).builtin === true && (!p || Object.keys(p).length === 0)) return true;
     }
-    // Generic: model with no pricing field at all is free [150]
-    if (s === "no-pricing") {
+    // OrcaRouter-style: pricing.request === "0" means free (e.g. deepseek-...-1214-free) [150]
+    if (s === "request-zero") {
       const p = m.pricing;
-      if (!p || Object.keys(p).length === 0) return true;
+      if (p && isZero(p.request)) return true;
     }
   }
   if (signals.includes("isFree") && m.isFree === true) return true;

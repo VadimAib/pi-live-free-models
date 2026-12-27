@@ -14,15 +14,15 @@
     "endpoint": "https://orcarouter.ai/v1/models",
     "auth": "none",
     "maxStalenessHours": 4,
-    "note": "OpenAI-compatible router; /v1/models responds HTTP 200 without key. Inference requires valid API key from orcarouter.ai dashboard — live check returned 'Invalid API key' without key (source: direct test). Free models: orcarouter/pod, orcarouter/free, orcarouter/fusion, orcarouter/fusion-flash, orcarouter/fusion-mini (no pricing field). **Live check: HTTP 200 catalog without VPN** [150][165]"
+    "note": "OpenAI-compatible router; /v1/models responds HTTP 200 without key. Inference requires valid API key from orcarouter.ai dashboard — live check returned 'Invalid API key' without key (source: direct test). Free models: orcarouter/pod, orcarouter/free, orcarouter/fusion, orcarouter/fusion-flash, orcarouter/fusion-mini (router.builtin=true, no pricing) + deepseek/deepseek-v4.1-flash-1214-free + z-ai/glm-5.3-flash-free (pricing.request=0.000000). **Live check: HTTP 200 catalog without VPN** [150][165]"
   },
   "freeFilter": { "mode": "native" },
-  "freeSignals": ["price-zero", "router-builtin", "no-pricing"],
+  "freeSignals": ["price-zero", "router-builtin", "request-zero"],
   "quotas": [
-    { "class": "none", "note": "5 built-in router models without pricing (orcarouter/pod, orcarouter/free, orcarouter/fusion, orcarouter/fusion-flash, orcarouter/fusion-mini); free status inferred from missing pricing field; rate-limited · model usage at $0 per site" }
+    { "class": "none", "note": "7 free models: 5 orcarouter built-in routers (router.builtin=true) + deepseek/deepseek-v4.1-flash-1214-free + z-ai/glm-5.3-flash-free (pricing.request=0); rate-limited · model usage at $0 per site" }
   ],
   "preconditions": [
     { "type": "note", "display": "Catalog works without key. Inference requires ORCAROUTER_API_KEY from orcarouter.ai dashboard — live check returned 'Invalid API key' without key. May require VPN from the Russian Federation; sites may block [150][165]" }
   ],
-  "source": "[150] (live-checked 2026: HTTP 200 catalog without VPN, 5 built-in models without pricing confirmed; inference requires ORCAROUTER_API_KEY — 'Invalid API key' without key)"
+  "source": "[150] (live-checked 2026: HTTP 200 catalog without VPN, 7 free models confirmed — 5 orcarouter built-in routers + deepseek-v4.1-flash-1214-free + glm-5.3-flash-free; inference requires ORCAROUTER_API_KEY — 'Invalid API key' without key)"
 }

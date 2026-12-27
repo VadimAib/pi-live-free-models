@@ -2,6 +2,11 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.8.5] — unreleased
+
+### Fixed
+- `adapters/openai-list.ts`: removed `no-pricing` signal (too broad — caught `oc-glm-5-4-economy`/`oc-minimax-m4-economy` without `router.builtin`). Restored `router-builtin` requiring `router.builtin === true`. Added `request-zero` signal for `pricing.request === "0"` models (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free). `free-orcarouter` profile now detects exactly 7 free models instead of 220.
+
 ## [1.8.4] — unreleased
 
 ### Fixed

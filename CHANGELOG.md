@@ -2,11 +2,15 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.8.1] — unreleased
+
+### Fixed
+- `profiles/teamorouter.json`: catalog endpoint was `https://teamorouter.com/v1/models` (web frontend, returns HTML 404) — corrected to `https://api.teamorouter.com/v1/models` (API, returns JSON). Without this fix `/v1/models` hit the website instead of the API and models were unreachable.
+
 ## [1.8.0] — unreleased
 
 ### Fixed
 - `engine.atomicWriteJson`: on Windows `rename(tmp, path)` can fail with `EPERM` when the target file is open or an antivirus holds a handle — `catalog-snapshot.json`, `overlay.json` and `quota-state.json` were silently lost after sync. Now falls back to a direct `writeFile(path, payload)` when `EPERM` occurs, so the snapshot is never silently dropped [D10].
-- `profiles/teamorouter.json`: catalog endpoint was `https://teamorouter.com/v1/models` (web frontend, returns HTML 404) — corrected to `https://api.teamorouter.com/v1/models` (API, returns JSON). Without this fix `/v1/models` hit the website instead of the API and models were unreachable.
 - `loadOverlay`: missing fields in an existing `overlay.json` are now filled in from `DEFAULT_OVERLAY` on load (e.g. `showImageVideoModels` after an update). Previously an existing overlay was returned as-is, so new defaults never reached existing users.
 
 ### Changed

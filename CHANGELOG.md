@@ -2,6 +2,11 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.8.4] — unreleased
+
+### Fixed
+- `profiles/orcarouter.json`: added `credential.env: ORCAROUTER_API_KEY` — live test confirmed inference requires valid API key (`/v1/chat/completions` returns `Invalid API key` without key, even with dummy key). Catalog still works without key. Updated notes to reflect that inference requires key from orcarouter.ai dashboard.
+
 ## [1.8.3] — unreleased
 
 ### Removed

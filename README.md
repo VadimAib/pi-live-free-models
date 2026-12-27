@@ -34,10 +34,10 @@ pi-live-free-models/
 │   ├── agnes-model-docs.ts adapter D (Agnes model doc pages: context window from wiki.agnes-ai.com)
 │   ├── gemini-model-docs.ts adapter E (Gemini model doc pages: context window from docs.cloud.google.com)
 │   └── 429-observer.ts   adapter F (empirical-429 observer for Kilo)
-├── profiles/*.json       13 D2 profiles: openrouter, kilo, opencode, agnes, groq,
+├── profiles/*.json       12 D2 profiles: openrouter, kilo, opencode, agnes, groq,
 │                         cline, infron, pollinations, nvidia-nim, gemini,
 │                         modelgrep (catalog-only discovery),
-│                         teamorouter, orcarouter (opt-in)
+│                         orcarouter (opt-in)
 └── sources/, 00-overview.md   research notes (git-only; NOT in the npm package —
                                see `files` whitelist in package.json)
 ```
@@ -144,10 +144,9 @@ Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
   design: it maps only vendors with a registered free-* provider (`nvidia* -> free-nim`,
   `google* -> free-gemini`); other feed vendors have no provider to serve them and are dropped.
 
-**No-key inference routers (opt-in, disabled by default, `/live on` to enable):**
-- TeamoRouter `free-teamorouter` (teamorouter.com) — key-gated: requires `TEAMO_API_KEY` (`sk-teamo-*`). Live check: HTTP 200 with key, 5 models with `-free` suffix confirmed (`deepseek-flash-1214-free`, `deepseek-flash-free`, `deepseek-v4-flash-free`, `gemini-4-hydrogen-free`, `glm-5.3-flash-free`). No no-key path confirmed (source [165]). Catalog stays empty until `TEAMO_API_KEY` is set.
-- OrcaRouter `free-orcarouter` (orcarouter.ai) — no-key. Live check: HTTP 200 without VPN. 5 built-in router models without `pricing` field confirmed (`orcarouter/pod`, `orcarouter/free`, `orcarouter/fusion`, `orcarouter/fusion-flash`, `orcarouter/fusion-mini`). Free status inferred from missing `pricing` field — not 100% verified.
-  Both are `optIn`, `c1Pending` (no-auth inference not verified per [165]); may require VPN from the Russian Federation; small quotas — test before relying. TeamoRouter is key-gated (`TEAMO_API_KEY`); OrcaRouter is no-key.
+**Inference routers requiring API key (opt-in, disabled by default, `/live on` to enable):**
+- OrcaRouter `free-orcarouter` (orcarouter.ai) — catalog sync works without key, inference requires `ORCAROUTER_API_KEY`. Live check: HTTP 200 catalog without VPN; `POST /v1/chat/completions` returns `Invalid API key` without key. 5 built-in router models without `pricing` field confirmed (`orcarouter/pod`, `orcarouter/free`, `orcarouter/fusion`, `orcarouter/fusion-flash`, `orcarouter/fusion-mini`). Free status inferred from missing `pricing` field — not 100% verified.
+  `optIn`, `c1Pending` (inference not verified without key); may require VPN from the Russian Federation; small quotas — test before relying.
 
 ## API keys
 
@@ -167,8 +166,7 @@ Most providers require an API key set as an environment variable before models c
 | `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143] |
 | `free-cline` | — | — | not callable via API — visible in `/model` for discovery, calls return HTTP 403 [138][141] |
 | `free-modelgrep` | — | no | read-only discovery catalog, NO inference [158] |
-| `free-teamorouter` | `TEAMO_API_KEY` | no (optional) | key-gated (HTTP 401 without key [165]); catalog empty until `TEAMO_API_KEY` is set; may need VPN from RF [150] |
-| `free-orcarouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
+| `free-orcarouter` | `ORCAROUTER_API_KEY` | yes (for inference) | catalog sync works without key; inference requires key from orcarouter.ai dashboard; may need VPN from RF [150][165] |
 
 No-key `chat/completions` inference is NOT relied upon: source [165] verified no working key-free
 POST `/v1/chat/completions` endpoint exists as of late 2026. All `free-*` providers remain key-gated
@@ -231,15 +229,14 @@ The following items were identified during the integration of modelgrep discover
 | Provider | Status | What to verify |
 |---|---|---|
 | free-modelgrep | OK HTTP 200, ?free=1 works | CLOSED: `m.capabilities.reasoning` treated as unknown D16 level with `source: "capabilities.reasoning"` (done, 1.4.2); B-channel vendor mapping is closed-world by design — `B_CHANNEL_VENDOR_MAP` maps only vendors with a registered provider (nvidia*/google*); unmapped vendors are intentionally dropped (no provider to serve them) |
-| free-teamorouter | OK HTTP 200 with TEAMO_API_KEY | 5 models with `-free` suffix confirmed; key-gated via `TEAMO_API_KEY` — catalog stays empty until the key is set |
-| free-orcarouter | OK HTTP 200 via VPN from RF | 2 free models confirmed (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free); source [150] claims 4 |
+| free-orcarouter | OK HTTP 200 catalog without VPN | 5 built-in router models without `pricing` field; inference requires `ORCAROUTER_API_KEY` ("Invalid API key" without key) |
 
 ### Code improvements (done in 1.4.2)
 
 - D15: `isImageVideoOnly` now treats a reported `output` modality as the deciding signal (image/video without text => hidden, even with default text input; id hints only when no modality is reported) — B-channel/modelgrep generation-only models are actually hidden now.
 - `/live provider <id> on` triggers `syncStale()` so a freshly enabled provider registers with a primed catalog; explicit per-provider `off` survives a global `/live on`; case-insensitive args; `provider status` lists all.
 - `syncBChannel` 304: primary source not modified => fallback mirrors are no longer pulled; the previously known model count is reported (via `prevChannels`) instead of 0.
-- `teamorouter`: key-gated — `credential.env: TEAMO_API_KEY` + catalog `auth: bearer`.
+- `orcarouter`: `credential.env: ORCAROUTER_API_KEY` + catalog `auth: none`; inference requires key from orcarouter.ai dashboard.
 - `gemini`: missing `catalog.auth` field added (profile was silently dropped by `validateProfile`).
 - Relative imports in `index.ts` / adapters use explicit `.ts` extensions; `lib/adapters.test.ts` import smoke tests.
 

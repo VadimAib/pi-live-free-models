@@ -2,6 +2,11 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.8.3] — unreleased
+
+### Removed
+- `profiles/teamorouter.json` — profile deleted. Live price check on teamorouter.com shows non-zero prices for all `-free` models (e.g. DeepSeek Flash 1214 Free: Input $0.15, Output $0.6; Gemini 4 Hydrogen Free: Input $1.5, Output $7.5). Suffix `-free` is marketing, not actual free access. Provider requires payment (`insufficient_balance` error on API calls). Not a free provider — removed from catalog [150][165].
+
 ## [1.8.2] — unreleased
 
 ### Fixed

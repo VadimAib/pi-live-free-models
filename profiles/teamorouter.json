@@ -7,11 +7,11 @@
   "optIn": true,
   "c1Pending": true,
   "api": "openai-completions",
-  "baseUrl": "https://teamorouter.com",
+  "baseUrl": "https://api.teamorouter.com/v1",
   "credential": { "env": "TEAMO_API_KEY", "optional": true },
   "catalog": {
     "adapter": "openai-list",
-    "endpoint": "https://teamorouter.com/v1/models",
+    "endpoint": "https://api.teamorouter.com/v1/models",
     "auth": "bearer",
     "maxStalenessHours": 4,
     "note": "OpenAI-compatible router; source [150] claims no key required and 2 free DeepSeek models, 1M ctx. **Live check: HTTP 401 requiring `x-api-key: sk-teamo-*` or `Authorization: Bearer` — no no-key path confirmed** (source [165]). Key-gated: set `TEAMO_API_KEY` to enable catalog sync; without it the catalog stays empty (D5 anonymous lane). [150][165]"

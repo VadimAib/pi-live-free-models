@@ -7,3 +7,4 @@ node_modules/
 
 # Agent-facing instructions, not user documentation
 AGENTS.md
+*.bat

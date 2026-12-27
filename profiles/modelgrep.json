@@ -1,0 +1,26 @@
+{
+  "id": "modelgrep",
+  "providerId": "free-modelgrep",
+  "name": "modelgrep.com",
+  "role": "catalog-only",
+  "tiers": ["G0"],
+  "api": null,
+  "baseUrl": "https://modelgrep.com",
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": null,
+    "auth": "none",
+    "maxStalenessHours": 24,
+    "rateLimitRpm": 60,
+    "note": "No-key discovery catalog (metadata/benchmarks only, NOT chat/completions inference). Primary B-channel source consumed by engine.ts syncBChannel: GET https://modelgrep.com/api/v1/models?free=1, 60 RPM/IP, CORS-open [158]. Feeds free-nim and free-gemini via B_CHANNEL_VENDOR_MAP. This profile is declarative only — not auto-synced independently; its /live status line reflects the B-channel channel state updated on /live refresh. Attribution required: 'data via modelgrep.com' -> https://modelgrep.com [158]"
+  },
+  "freeFilter": { "mode": "b-channel" },
+  "freeSignals": ["third-party-flag"],
+  "quotas": [
+    { "class": "none", "note": "60 RPM/IP shared across modelgrep/freellm/freellms B-channel sources; responses carry X-RateLimit-Limit/Remaining [158]" }
+  ],
+  "preconditions": [
+    { "type": "note", "display": "Read-only discovery: lists free models but does not serve inference. Actual calls go through key-gated free providers (OpenRouter :free, Kilo BYOK, Pollinations keyed lane, …) [158][165]" }
+  ],
+  "source": "[158]"
+}

@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { safeReasoningLevel, type ReasoningInfo, type ReasoningLevel } from "./types.ts";
 import { Engine } from "./engine.ts";
 import { toProviderModel } from "./engine.ts";
+import agnesModelDocs from "../adapters/agnes-model-docs.ts";
 import { extractAgnesReasoning } from "../adapters/agnes-model-docs.ts";
 import { extractGeminiReasoning, collectThinkingFromApiBody } from "../adapters/gemini-model-docs.ts";
 import { extractGroqReasoningFromCell } from "../adapters/groq-docs-table.ts";
@@ -250,5 +251,63 @@ describe("modelsFor reasoningMinLevel filter", () => {
     assert.ok(!ids.includes("m-unknown"));
     assert.ok(!ids.includes("m-no-reasoning"));
     assert.ok(!ids.includes("m-none"));
+  });
+});
+
+// ---------------------------------------------------------------- agnesModelDocs (adapter)
+
+describe("agnesModelDocs (adapter)", () => {
+  const profile = {
+    id: "agnes",
+    providerId: "free-agnes",
+    name: "Agnes AI",
+    tiers: ["G1"] as const,
+    role: "register" as const,
+    catalog: {
+      adapter: "agnes-model-docs",
+      endpoint: "https://apihub.agnes-ai.com/v1/models",
+      auth: "none" as const,
+      maxStalenessHours: 4,
+    },
+    freeFilter: { mode: "native" },
+    freeSignals: ["price-zero"],
+    quotas: [],
+    source: "test",
+  } as never;
+
+  // Mirrors wiki.agnes-ai.com/en/docs/agnes-30-flash: the model id lives in a
+  // <code> tag (no backticks), while the page is full of stray backtick
+  // tokens (nav, examples, JSX tag names) that must not be mistaken for it.
+  const agnesHtml = `
+    \`code\` \`p\` \`pre\` _jsx(_components.td,{children:"Context window"})
+    <h2 id="model-card">Model</h2>
+    <div class="card-content"><span data-as="p"><code>agnes-3.0-flash</code></span></div>
+    <p>Output modality Text Context window 512K Maximum output 65,536 tokens</p>
+    <p>List price and Angel User Trial Price ... The Angel User Trial Price for all three items is $0.</p>
+  `;
+
+  const raw = {
+    modelDocs: [{ url: "https://wiki.agnes-ai.com/en/docs/agnes-30-flash", html: agnesHtml }],
+  };
+
+  it("determines agnes-3.0-flash, not the first stray backtick token", () => {
+    const hits = agnesModelDocs({ profile, raw });
+    assert.strictEqual(hits.length, 1);
+    assert.strictEqual(hits[0].id, "agnes-3.0-flash");
+    assert.strictEqual(hits[0].contextWindow, 512_000);
+    assert.strictEqual(hits[0].maxTokens, 65_536);
+    assert.strictEqual(hits[0].flags?.isFree, true);
+  });
+
+  it("excludes non-free models", () => {
+    const nonFree = {
+      modelDocs: [{
+        url: "https://wiki.agnes-ai.com/en/docs/agnes-x",
+        html: `<h2>Model</h2><div><code>agnes-x-pro</code></div>
+          <p>Context window 128K Maximum output 8192 tokens</p>
+          <p>ContactSales ... List price $1.00</p>`,
+      }],
+    };
+    assert.strictEqual(agnesModelDocs({ profile, raw: nonFree }).length, 0);
   });
 });

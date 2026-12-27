@@ -1,0 +1,28 @@
+{
+  "id": "orcarouter",
+  "providerId": "free-orcarouter",
+  "name": "OrcaRouter",
+  "role": "register",
+  "tiers": ["G0"],
+  "optIn": true,
+  "c1Pending": true,
+  "api": "openai-completions",
+  "baseUrl": "https://orcarouter.ai",
+  "credential": { "optional": true },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://orcarouter.ai/v1/models",
+    "auth": "none",
+    "maxStalenessHours": 4,
+    "note": "No-key OpenAI-compatible router; 4 free endpoints (deepseek-v4-flash-free, qwen3.8-27b-free, …). No-auth inference is NOT verified (source 165: none verified). May require VPN from the Russian Federation [150][165]"
+  },
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero"],
+  "quotas": [
+    { "class": "none", "note": "4 free endpoints, small router quota [150]" }
+  ],
+  "preconditions": [
+    { "type": "note", "display": "No-key (no API key). May require VPN from the Russian Federation; sites may block. Unverified no-auth inference — test before relying [150][165]" }
+  ],
+  "source": "[150]"
+}

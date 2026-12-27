@@ -39,13 +39,26 @@ function isFreeFromPricing(html: string): boolean {
 }
 
 /** Extract model ID from a doc page HTML.
- *  Looks for code block with model name like `agnes-3.0-flash`. */
+ *  Anchors on the "Model" label/card so the first stray backtick-quoted
+ *  token on the page (nav, code examples, HTML tag names) is not mistaken
+ *  for the model id. The Agnes wiki renders the id as plain text after
+ *  <code>-tag stripping (e.g. "Model agnes-3.0-flash"), so the primary
+ *  signal is the id right after the "Model" label, not backticks.
+ *  A model id must contain at least one dot or dash (e.g.
+ *  agnes-3.0-flash) so generic words like "type"/"with" are skipped.
+ */
 function extractModelId(html: string): string | null {
   const text = stripTags(html);
-  // Pattern: Model name in backticks, e.g. `agnes-3.0-flash`
-  const m = text.match(/`([a-z0-9.\-]+)`/);
-  if (m) return m[1];
-  // Fallback: from URL slug
+  // Primary: "Model" label immediately followed by the model id, e.g.
+  // "Model agnes-3.0-flash API endpoints ..." (<code> backticks already stripped).
+  const m = text.match(/(?:^|\s)model\b[\s:]*([a-z0-9]+(?:[.\-][a-z0-9]+)+)/i);
+  if (m) return m[1].toLowerCase();
+  // Fallback: first backtick-quoted token that looks like a model id
+  // (contains a dot or dash), e.g. `agnes-3.0-flash`.
+  for (const mm of text.matchAll(/`([a-z0-9.\-]+)`/g)) {
+    const cand = mm[1].toLowerCase();
+    if (/[.\-]/.test(cand)) return cand;
+  }
   return null;
 }
 
@@ -53,12 +66,12 @@ function extractModelId(html: string): string | null {
  *  Looks for table row "Context window" or "Context length" with value like "512K" or "1M". */
 function extractContextWindow(html: string): number | null {
   const text = stripTags(html);
-  // Match "Context window" or "Context length" followed by value (supports commas in numbers)
+  // Match "Context window" / "Context length" immediately followed by the value
+  // (e.g. "Context window 512K"). Only spaces/colons allowed between the label
+  // and the value so we never skip past "512K" to a later "65,536 tokens".
   const patterns = [
-    /Context\s+window[^\n]*?([\d,]+[KMG]?)\s*tokens?/i,
-    /Context\s+length[^\n]*?([\d,]+[KMG]?)\s*tokens?/i,
-    /Context\s+window[^\n]*?([\d,]+[KMG]?)/i,
-    /Context\s+length[^\n]*?([\d,]+[KMG]?)/i,
+    /Context\s+window[\s:]*([\d,]+[KMG]?)/i,
+    /Context\s+length[\s:]*([\d,]+[KMG]?)/i,
   ];
   for (const pattern of patterns) {
     const m = text.match(pattern);
@@ -74,9 +87,9 @@ function extractContextWindow(html: string): number | null {
 function extractMaxOutput(html: string): number | null {
   const text = stripTags(html);
   const patterns = [
-    /Maximum\s+output[^\n]*?([\d,]+[KMG]?)\s*tokens?/i,
-    /Maximum\s+output\s+length[^\n]*?([\d,]+[KMG]?)\s*tokens?/i,
-    /Max\s+output[^\n]*?([\d,]+[KMG]?)\s*tokens?/i,
+    /Maximum\s+output[\s:]*([\d,]+[KMG]?)/i,
+    /Maximum\s+output\s+length[\s:]*([\d,]+[KMG]?)/i,
+    /Max\s+output[\s:]*([\d,]+[KMG]?)/i,
   ];
   for (const pattern of patterns) {
     const m = text.match(pattern);

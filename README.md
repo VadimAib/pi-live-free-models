@@ -31,8 +31,10 @@ pi-live-free-models/
 │   ├── agnes-model-docs.ts adapter D (Agnes model doc pages: context window from wiki.agnes-ai.com)
 │   ├── gemini-model-docs.ts adapter E (Gemini model doc pages: context window from docs.cloud.google.com)
 │   └── 429-observer.ts   adapter F (empirical-429 observer for Kilo)
-├── profiles/*.json       10 D2 profiles: openrouter, kilo, opencode, agnes, groq,
-│                         cline, infron, pollinations, nvidia-nim, gemini
+├── profiles/*.json       15 D2 profiles: openrouter, kilo, opencode, agnes, groq,
+│                         cline, infron, pollinations, nvidia-nim, gemini,
+│                         modelgrep (catalog-only discovery),
+│                         nararouter, freerouter, teamorouter, orcarouter (opt-in, no-key)
 ```
 
 ## How to run
@@ -109,6 +111,19 @@ OpenCode [143] (tier pending C1), Agnes AI model docs [133], Groq docs HTML tabl
 Cline `recommended-models` [141], Infron G2 opt-in $5 [137],
 Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
 
+**No-key discovery (read-only, not inference):**
+- modelgrep.com `free-modelgrep` — `catalog-only` profile; consumed as the primary B-channel source
+  `GET https://modelgrep.com/api/v1/models?free=1` (60 RPM/IP, CORS-open, no key, metadata only).
+  Feeds `free-nim` and `free-gemini` via B_CHANNEL_VENDOR_MAP [158].
+
+**No-key inference routers (opt-in, disabled by default, `/live on` to enable):**
+- NaraRouter `free-nararouter` (router.bynara.id) — up to 7M tokens/day + 10 req/min, up to 51 models [150]
+- FreeRouter `free-freerouter` (freerouter.eu.cc) — 1 model qwen3.8-max, 100 req/min reset every 60 s [150]
+- TeamoRouter `free-teamorouter` (teamorouter.com) — 2 free DeepSeek models, 1M ctx [150]
+- OrcaRouter `free-orcarouter` (orcarouter.ai) — 4 free endpoints [150]
+  All four are `optIn`, `auth: none`, no API key, `c1Pending` (no-auth inference not verified per [165]);
+  may require VPN from the Russian Federation; small quotas — test before relying.
+
 ## API keys
 
 Most providers require an API key set as an environment variable before models can be called
@@ -126,6 +141,15 @@ Most providers require an API key set as an environment variable before models c
 | `free-kilo` | `KILO_API_KEY` | optional | works key-free with tighter limits |
 | `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143] |
 | `free-cline` | — | — | not callable via API — visible in `/model` for discovery, calls return HTTP 403 [138][141] |
+| `free-modelgrep` | — | no | read-only discovery catalog, NO inference [158] |
+| `free-nararouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
+| `free-freerouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
+| `free-teamorouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
+| `free-orcarouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
+
+No-key `chat/completions` inference is NOT relied upon: source [165] verified no working key-free
+POST `/v1/chat/completions` endpoint exists as of late 2026. All `free-*` providers remain key-gated
+for actual calls; no-key endpoints are discovery/metadata only.
 
 Keys are set in Pi agent settings (`~/.pi/agent/settings.json` or project `.pi/settings.json`) or as system environment variables.
 
@@ -158,6 +182,7 @@ unverified-tier line for OpenCode.
 - `images` subcommand added to `/live` (D15): image/video-generation-only models hidden by default via `overlay.showImageVideoModels`; `/live images on|off|status` toggles and persists it
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
 - **D16 (1.3.0):** reasoning levels from provider signals only; `reasoningMinLevel` overlay filter; `/live status` reasoning counts
+- `agnes-model-docs`: fixed model ID and context-window extraction from wiki.agnes-ai.com doc pages. The model id is now anchored to the «Model» label (`Model agnes-3.0-flash`) instead of the first stray backtick token on the page (nav/code examples/JSX tag names), which previously produced id `code`. Context window now reads `512K` immediately after the label instead of skipping to a later `65,536 tokens`. Free status and reasoning level parsing unchanged.
 - **E2E on real Pi session:** verified — `/live refresh` returns 9/9 channels ok (`opencode ok 10 free`), `/model` surfaces `free-opencode` models, `/live status` shows tier + quota lines. Publish blocker cleared.
 
 ## Known limitations

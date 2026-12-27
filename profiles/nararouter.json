@@ -1,0 +1,29 @@
+{
+  "id": "nararouter",
+  "providerId": "free-nararouter",
+  "name": "NaraRouter",
+  "role": "register",
+  "tiers": ["G0"],
+  "optIn": true,
+  "c1Pending": true,
+  "api": "openai-completions",
+  "baseUrl": "https://router.bynara.id",
+  "credential": { "optional": true },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://router.bynara.id/v1/models",
+    "auth": "none",
+    "maxStalenessHours": 4,
+    "note": "No-key OpenAI-compatible router; up to 51 models in /v1/models. No-auth inference is NOT verified (source 165: none verified); catalog listing may work but calls may be blocked/rate-limited. May require VPN from the Russian Federation [150][165]"
+  },
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero"],
+  "quotas": [
+    { "class": "reset-daily", "limit": 7000000, "unit": "tokens/day" },
+    { "class": "none", "note": "10 req/min rate limit [150]" }
+  ],
+  "preconditions": [
+    { "type": "note", "display": "No-key (no API key). May require VPN from the Russian Federation; sites may block. Quota: up to 7M tokens/day + 10 req/min. Unverified no-auth inference — test before relying [150][165]" }
+  ],
+  "source": "[150]"
+}

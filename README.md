@@ -185,6 +185,36 @@ unverified-tier line for OpenCode.
 - `agnes-model-docs`: fixed model ID and context-window extraction from wiki.agnes-ai.com doc pages. The model id is now anchored to the «Model» label (`Model agnes-3.0-flash`) instead of the first stray backtick token on the page (nav/code examples/JSX tag names), which previously produced id `code`. Context window now reads `512K` immediately after the label instead of skipping to a later `65,536 tokens`. Free status and reasoning level parsing unchanged.
 - **E2E on real Pi session:** verified — `/live refresh` returns 9/9 channels ok (`opencode ok 10 free`), `/model` surfaces `free-opencode` models, `/live status` shows tier + quota lines. Publish blocker cleared.
 
+
+
+## Open tasks / verification needed
+
+The following items were identified during the integration of modelgrep discovery and the four RU/CIS no-key routers. They are tracked here because they require live verification or code changes before the extension can fully rely on them.
+
+### Verification pending (live API checks)
+
+| Provider | Status | What to verify |
+|---|---|---|
+| free-modelgrep | OK HTTP 200, ?free=1 works | B-channel mapping via B_CHANNEL_VENDOR_MAP for all vendors in the feed; capabilities.reasoning boolean vs D16 reasoning level |
+| free-nararouter | FAIL HTTP 000 (VPN from RF needed) | OpenAI-compatible /v1/models list; model names; price-zero free status; reasoning levels |
+| free-freerouter | FAIL HTTP 000 (VPN from RF needed) | Single model qwen3.8-max; free status; context window |
+| free-teamorouter | FAIL HTTP 401 (requires x-api-key) | Whether a no-key path exists; source [150] claims no key but live check contradicts |
+| free-orcarouter | FAIL HTTP 301 (Cloudflare) | 4 free endpoints (deepseek-v4-flash-free, qwen3.8-27b-free, …) |
+
+### Code improvements
+
+- D15 B-channel modality: syncBChannel does not pass m.modality.output into toProviderModel, so image/video-only models from modelgrep are not hidden from /model by default.
+- Unit tests: no tests yet for the five new profiles or for syncBChannel provider mapping.
+- Profile validation: loadProfiles parses JSON but does not validate required fields.
+- Rate-limit caching: syncBChannel creates a fresh Throttle(60) per call with no ETag/Last-Modified caching; repeated /live refresh can hit the 60 RPM/IP limit.
+- README E2E line: "9/9 channels ok" predates the new profiles; verify or generalize.
+
+### Publishing
+
+Push only commits to main — no tags, no GitHub releases:
+
+git push -u origin main
+
 ## Known limitations
 
 - The `modelsdev-v2` adapter marks a model free only when both `cost.text.input.price === 0` AND `cost.text.output.price === 0`, plus a `freeByName` flag when `"-free"` appears in id or name. Even so, some providers may bill from your balance at request time (e.g. OpenCode returns HTTP 429 `FreeUsageLimitError` when the free tier is exhausted, or HTTP 402 "billed from your balance" for certain models marked free in the listing). The extension trusts the provider's catalog data for listing purposes; if a call fails with 402/429, switch to another model from the `free-*` catalog or top up the provider balance. There is no universal client-side way to distinguish "truly free" from "free in catalog only" without actually calling the model.

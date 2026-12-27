@@ -19,14 +19,22 @@ import type {
   Profile,
   ProviderModelEntry,
   QuotaState,
-  safeReasoningLevel,
 } from "./types.ts";
-import { DEFAULT_QUOTA_STATE, SCHEMA_VERSION } from "./types.ts";
+import { DEFAULT_QUOTA_STATE, SCHEMA_VERSION, safeReasoningLevel } from "./types.ts";
 
 /** D2 adapter registry: name -> pure parser (data in -> data out) */
 export type AdapterMap = Record<string, Adapter>;
 
-/** b-channel vendor key -> our registered providerId (NIM/Gemini [86][89]) */
+/**
+ * b-channel vendor key -> our registered providerId (NIM/Gemini [86][89]).
+ * Only vendors with a registered provider can be merged into /model.
+ * modelgrep feed vendors (source [158]): google, liquid, nvidia,
+ * particle-ai, prime-intellect, recursive, scaledown, typesafe, z-ai.
+ * nvidia/google are mapped to free-nim/free-gemini; the rest (liquid,
+ * particle-ai, prime-intellect, recursive, scaledown, typesafe, z-ai)
+ * have no registered provider, so they land under key "unknown" and are
+ * recorded in channel state only (not merged into any provider catalog).
+ */
 export const B_CHANNEL_VENDOR_MAP: Record<string, string> = {
   nvidia: "free-nim",
   "nvidia-nim": "free-nim",
@@ -642,6 +650,9 @@ export class Engine {
 
 // ---------------------------------------------------------------- B channel (spec section 2)
 
+/** ETag / Last-Modified cache per source URL, persists across syncBChannel calls [80]. */
+const bChannelEtagCache: Map<string, { etag?: string; lastModified?: string }> = new Map();
+
 /**
  * D4 B-lane: modelgrep primary -> freellm.net -> freellms fallbacks.
  * Feeds profiles with freeFilter mode "b-channel" (NIM [86], Gemini [89]).
@@ -657,12 +668,28 @@ export async function syncBChannel(signal?: AbortSignal): Promise<{ providers: R
   const channels: Record<string, { ok: boolean; models: number; at: string }> = {};
   for (const s of sources) {
     const throttle = s.rpm ? new Throttle(s.rpm) : undefined;
-    const res = await httpGet(s.url, { throttle, signal });
+    const cached = bChannelEtagCache.get(s.url);
+    const res = await httpGet(s.url, {
+      throttle,
+      signal,
+      headers: {
+        ...(cached?.etag ? { "if-none-match": cached.etag } : {}),
+        ...(cached?.lastModified ? { "if-modified-since": cached.lastModified } : {}),
+      },
+    });
     const at = new Date().toISOString();
+    // 304 Not Modified — content unchanged, save the RPM for the next refresh [80]
+    if (res.status === 304) {
+      channels[s.id] = { ok: true, models: channels[s.id]?.models ?? 0, at };
+      continue;
+    }
     if (!res.ok || typeof res.body !== "object") {
       channels[s.id] = { ok: false, models: 0, at };
       continue; // mutual fallback (D4)
     }
+    // cache validators for the next call
+    if (res.headers["etag"]) bChannelEtagCache.set(s.url, { ...(cached ?? {}), etag: res.headers["etag"] });
+    if (res.headers["last-modified"]) bChannelEtagCache.set(s.url, { ...(cached ?? {}), lastModified: res.headers["last-modified"] });
     let count = 0;
     const list = (res.body as Record<string, unknown>).models ?? (res.body as Record<string, unknown>).data ?? (Array.isArray(res.body) ? res.body : []);
     for (const m of list as Array<Record<string, unknown>>) {
@@ -679,9 +706,10 @@ export async function syncBChannel(signal?: AbortSignal): Promise<{ providers: R
           }
           if (m.supports_thinking === true) return { level: undefined, maxTokens: undefined, source: "supports_thinking" };
           if (m.supports_thinking === false) return { level: "none", maxTokens: undefined, source: "supports_thinking" };
+          if (m.capabilities?.reasoning === true) return { level: undefined, maxTokens: undefined, source: "capabilities.reasoning" };
           return undefined;
         })(),
-        flags: { thirdPartyFlag: s.id, free: true },
+        flags: { thirdPartyFlag: s.id, free: true, output: Array.isArray(m.modality?.output) ? m.modality.output : undefined },
       }, { id: s.id, providerId: "b-channel", name: s.id, role: "register", tiers: [], catalog: { adapter: "b-channel", endpoint: s.url, auth: "none", maxStalenessHours: 1 }, freeFilter: { mode: "b-channel" }, freeSignals: ["third-party-flag"], quotas: [], source: `[${s.id}] [80][81][82]` } as Profile);
       const vendor = String(m.provider ?? m.vendor ?? m.maker ?? (Array.isArray(m.providers) ? m.providers[0] : undefined) ?? "unknown");
       const key = vendor.toLowerCase().replace(/[^a-z0-9-]+/g, "-");

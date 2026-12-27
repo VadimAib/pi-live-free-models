@@ -183,7 +183,7 @@ unverified-tier line for OpenCode.
 - `engine.sync`: guarded against missing `catalog` / `freeFilter`; no `TypeError` on missing profile fields
 - **D16 (1.3.0):** reasoning levels from provider signals only; `reasoningMinLevel` overlay filter; `/live status` reasoning counts
 - `agnes-model-docs`: fixed model ID and context-window extraction from wiki.agnes-ai.com doc pages. The model id is now anchored to the «Model» label (`Model agnes-3.0-flash`) instead of the first stray backtick token on the page (nav/code examples/JSX tag names), which previously produced id `code`. Context window now reads `512K` immediately after the label instead of skipping to a later `65,536 tokens`. Free status and reasoning level parsing unchanged.
-- **E2E on real Pi session:** verified — `/live refresh` returns 9/9 channels ok (`opencode ok 10 free`), `/model` surfaces `free-opencode` models, `/live status` shows tier + quota lines. Publish blocker cleared.
+- **E2E on real Pi session:** verified — `/live refresh` syncs all enabled channels, `/model` surfaces free models from registered providers, `/live status` shows tier + quota lines per provider. Publish blocker cleared.
 
 
 

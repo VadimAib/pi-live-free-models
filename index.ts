@@ -42,6 +42,58 @@ const NS = "free-"; // registered provider prefix (never a builtin id [97])
 
 // ------------------------------------------------------------- profile load
 
+const REQUIRED_PROFILE_FIELDS = ["id", "providerId", "name", "role", "tiers", "catalog", "freeFilter", "freeSignals", "quotas", "source"] as const;
+const REQUIRED_CATALOG_FIELDS = ["adapter", "endpoint", "auth", "maxStalenessHours"] as const;
+const REQUIRED_FREEFILTER_FIELDS = ["mode"] as const;
+const VALID_ROLES = ["register", "catalog-only"] as const;
+const VALID_MODES = ["native", "static-table", "b-channel", "section"] as const;
+
+/** Validate a parsed profile; returns a list of human-readable problems (empty = valid). */
+function validateProfile(p: unknown, fileName: string): string[] {
+  const problems: string[] = [];
+  if (typeof p !== "object" || p === null || Array.isArray(p)) {
+    return [`${fileName}: profile must be a JSON object`];
+  }
+  const prof = p as Record<string, unknown>;
+  for (const field of REQUIRED_PROFILE_FIELDS) {
+    if (!(field in prof)) problems.push(`${fileName}: missing required field "${field}"`);
+  }
+  if (problems.length > 0) return problems;
+  // role
+  if (!VALID_ROLES.includes(prof.role as string)) {
+    problems.push(`${fileName}: invalid role "${String(prof.role)}" (expected ${VALID_ROLES.join(" | ")})`);
+  }
+  // tiers
+  if (!Array.isArray(prof.tiers) || prof.tiers.some((t: unknown) => typeof t !== "string")) {
+    problems.push(`${fileName}: tiers must be an array of strings`);
+  }
+  // catalog
+  const cat = prof.catalog as Record<string, unknown> | undefined;
+  if (typeof cat !== "object" || cat === null || Array.isArray(cat)) {
+    problems.push(`${fileName}: catalog must be an object`);
+  } else {
+    for (const field of REQUIRED_CATALOG_FIELDS) {
+      if (!(field in cat)) problems.push(`${fileName}: catalog missing required field "${field}"`);
+    }
+    if (!VALID_MODES.includes((prof.freeFilter as Record<string, unknown> | undefined)?.mode as string)) {
+      problems.push(`${fileName}: freeFilter.mode must be one of ${VALID_MODES.join(" | ")}`);
+    }
+  }
+  // freeSignals
+  if (!Array.isArray(prof.freeSignals) || prof.freeSignals.some((s: unknown) => typeof s !== "string")) {
+    problems.push(`${fileName}: freeSignals must be an array of strings`);
+  }
+  // quotas
+  if (!Array.isArray(prof.quotas)) {
+    problems.push(`${fileName}: quotas must be an array`);
+  }
+  // source
+  if (typeof prof.source !== "string" || !prof.source) {
+    problems.push(`${fileName}: source must be a non-empty string`);
+  }
+  return problems;
+}
+
 async function loadProfiles(): Promise<Profile[]> {
   const dir = join(pkgDir(), "profiles");
   const names = await readdir(dir, { withFileTypes: true });
@@ -50,7 +102,13 @@ async function loadProfiles(): Promise<Profile[]> {
     if (!ent.isFile() || !ent.name.endsWith(".json")) continue;
     try {
       const text = await readFile(join(dir, ent.name), "utf8");
-      out.push(JSON.parse(text) as Profile);
+      const parsed = JSON.parse(text) as unknown;
+      const problems = validateProfile(parsed, ent.name);
+      if (problems.length > 0) {
+        for (const problem of problems) console.error(`pi-live-free-models: ${problem}`);
+        continue;
+      }
+      out.push(parsed as Profile);
     } catch (err) {
       // a broken profile must not kill the extension (D1: never block startup)
       console.error(`pi-live-free-models: bad profile ${ent.name}: ${String(err)}`);

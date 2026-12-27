@@ -54,6 +54,14 @@ function isFreeNative(profile: { freeSignals: string[] }, m: OpenAiModel): boole
   }
   for (const s of signals) {
     if (s.startsWith("suffix:") && m.id.endsWith(s.slice("suffix:".length))) return true;
+    // OrcaRouter-style: built-in router models without pricing are free [150]
+    if (s === "router-builtin") {
+      const r = (m as Record<string, unknown>).router as Record<string, unknown> | undefined;
+      if (r && (r as { builtin?: unknown }).builtin === true) {
+        const p = m.pricing;
+        if (!p || Object.keys(p).length === 0) return true;
+      }
+    }
   }
   if (signals.includes("isFree") && m.isFree === true) return true;
   if (signals.includes("paid-only-false") && m.paid_only === false && !hasPricing(m)) return true;

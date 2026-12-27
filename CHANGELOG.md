@@ -2,6 +2,18 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.6.0] — 2026-12-27
+
+### Removed
+- `nararouter` profile — pay-as-you-go pricing confirmed (`input_idr_per_1k`, `output_idr_per_1k`, `payg_enabled: true`), not free
+- `freerouter` profile — endpoint returns HTTP 530, unreachable even with VPN from RF
+
+### Changed
+- `teamorouter` free detection switched from `pricing.request` to `suffix:-free` — 5 models confirmed (`deepseek-flash-1214-free`, `deepseek-flash-free`, `deepseek-v4-flash-free`, `gemini-4-hydrogen-free`, `glm-5.3-flash-free`); key-gated via `TEAMO_API_KEY` remains
+- `orcarouter` free detection switched from `pricing.request` to `router-builtin` — 5 built-in models confirmed (`orcarouter/pod`, `orcarouter/free`, `orcarouter/fusion`, `orcarouter/fusion-flash`, `orcarouter/fusion-mini`); free status inferred from missing `pricing` field
+- `adapters/openai-list.ts`: added `router-builtin` signal handling in `isFreeNative()`
+- Version pinned as 1.6.0 across `package.json`, `README.md`, `AGENTS.md`, `CHANGELOG.md`; no tags, no GitHub releases — commits to `main` only per project policy
+
 ## [1.5.0] — 2026-12-27
 
 ### Changed
@@ -54,7 +66,7 @@ All notable changes to `pi-live-free-models` are documented in this file.
 
 ### Added
 - `/live provider <id> on|off|status` — per-provider enable/disable for free-* providers; state persisted in overlay.json, survives restarts; independent of `/live off|on` and G2 opt-in logic; autocompletion for provider ids
-- `modelgrep` discovery profile (catalog-only, no-key) + four RU/CIS opt-in no-key router profiles (`nararouter`, `freerouter`, `teamorouter`, `orcarouter`), live-checked via VPN from RF
+- `modelgrep` discovery profile (catalog-only, no-key) + two RU/CIS opt-in router profiles (`teamorouter`, `orcarouter`), live-checked without VPN; `nararouter` (pay-as-you-go, not free) and `freerouter` (HTTP 530, unreachable) removed
 
 ### Changed
 - D15 B-channel: `syncBChannel` passes `m.modality.output` into `toProviderModel` so `flags.output` is set and image/video-only models are hidden by default

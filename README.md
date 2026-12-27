@@ -34,10 +34,10 @@ pi-live-free-models/
 │   ├── agnes-model-docs.ts adapter D (Agnes model doc pages: context window from wiki.agnes-ai.com)
 │   ├── gemini-model-docs.ts adapter E (Gemini model doc pages: context window from docs.cloud.google.com)
 │   └── 429-observer.ts   adapter F (empirical-429 observer for Kilo)
-├── profiles/*.json       15 D2 profiles: openrouter, kilo, opencode, agnes, groq,
+├── profiles/*.json       13 D2 profiles: openrouter, kilo, opencode, agnes, groq,
 │                         cline, infron, pollinations, nvidia-nim, gemini,
 │                         modelgrep (catalog-only discovery),
-│                         nararouter, freerouter, teamorouter, orcarouter (opt-in)
+│                         teamorouter, orcarouter (opt-in)
 └── sources/, 00-overview.md   research notes (git-only; NOT in the npm package —
                                see `files` whitelist in package.json)
 ```
@@ -74,7 +74,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.5.0
+pi install npm:pi-live-free-models@1.6.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -145,11 +145,9 @@ Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
   `google* -> free-gemini`); other feed vendors have no provider to serve them and are dropped.
 
 **No-key inference routers (opt-in, disabled by default, `/live on` to enable):**
-- NaraRouter `free-nararouter` (router.bynara.id) — up to 7M tokens/day + 10 req/min, up to 51 models per [150]. Live check: connection failed even with VPN from RF; endpoint may be blocked or down.
-- FreeRouter `free-freerouter` (freerouter.eu.cc) — 1 model qwen3.8-max, 100 req/min reset every 60 s per [150]. Live check: connection failed even with VPN from RF; endpoint may be blocked or down.
-- TeamoRouter `free-teamorouter` (teamorouter.com) — 2 free DeepSeek models claimed by [150]. Live check: HTTP 401 requiring x-api-key; no no-key path confirmed (source [165]). Key-gated: set `TEAMO_API_KEY` (`sk-teamo-*`) to enable — without it the catalog stays empty.
-- OrcaRouter `free-orcarouter` (orcarouter.ai) — 4 free endpoints claimed by [150]. Live check: HTTP 200 via VPN from RF; 2 free models confirmed via `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free).
-  All four are `optIn`, `c1Pending` (no-auth inference not verified per [165]); may require VPN from the Russian Federation; small quotas — test before relying. TeamoRouter is key-gated (`TEAMO_API_KEY`); the other three are no-key.
+- TeamoRouter `free-teamorouter` (teamorouter.com) — key-gated: requires `TEAMO_API_KEY` (`sk-teamo-*`). Live check: HTTP 200 with key, 5 models with `-free` suffix confirmed (`deepseek-flash-1214-free`, `deepseek-flash-free`, `deepseek-v4-flash-free`, `gemini-4-hydrogen-free`, `glm-5.3-flash-free`). No no-key path confirmed (source [165]). Catalog stays empty until `TEAMO_API_KEY` is set.
+- OrcaRouter `free-orcarouter` (orcarouter.ai) — no-key. Live check: HTTP 200 without VPN. 5 built-in router models without `pricing` field confirmed (`orcarouter/pod`, `orcarouter/free`, `orcarouter/fusion`, `orcarouter/fusion-flash`, `orcarouter/fusion-mini`). Free status inferred from missing `pricing` field — not 100% verified.
+  Both are `optIn`, `c1Pending` (no-auth inference not verified per [165]); may require VPN from the Russian Federation; small quotas — test before relying. TeamoRouter is key-gated (`TEAMO_API_KEY`); OrcaRouter is no-key.
 
 ## API keys
 
@@ -169,8 +167,6 @@ Most providers require an API key set as an environment variable before models c
 | `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143] |
 | `free-cline` | — | — | not callable via API — visible in `/model` for discovery, calls return HTTP 403 [138][141] |
 | `free-modelgrep` | — | no | read-only discovery catalog, NO inference [158] |
-| `free-nararouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
-| `free-freerouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
 | `free-teamorouter` | `TEAMO_API_KEY` | no (optional) | key-gated (HTTP 401 without key [165]); catalog empty until `TEAMO_API_KEY` is set; may need VPN from RF [150] |
 | `free-orcarouter` | — | no | opt-in, no-key, unverified no-auth, may need VPN from RF [150][165] |
 
@@ -198,6 +194,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.6.0:** removed `nararouter` (pay-as-you-go pricing confirmed, not free) and `freerouter` (HTTP 530, unreachable even with VPN from RF) — 100% non-free providers dropped; `teamorouter` free signal changed from `pricing.request` to `suffix:-free` (5 models: deepseek-flash-1214-free, deepseek-flash-free, deepseek-v4-flash-free, gemini-4-hydrogen-free, glm-5.3-flash-free); `orcarouter` free signal changed from `pricing.request` to `router-builtin` (5 built-in models: orcarouter/pod, orcarouter/free, orcarouter/fusion, orcarouter/fusion-flash, orcarouter/fusion-mini); `openai-list.ts` gains `router-builtin` signal handling; version pinned across `package.json` / README / AGENTS.md / CHANGELOG
 - **1.5.0:** release line finalized for npm publish — full docs consistency refresh (structure tree, D16 source table, `/live` command matrix, OpenCode C1 status), version pinned across `package.json` / README / AGENTS.md / CHANGELOG
 - **1.4.3:** `/live` subcommand dispatch fixed — `/live provider <id> <action>` and `/live images <sub>` now reach their branches (previously only bare forms worked); `lib/live-command.test.ts` handler tests; closed-world B-channel vendor mapping documented; shipped-file comments in English
 - **1.4.2:** `isImageVideoOnly` trusts the reported `output` modality (D15 hiding now works for B-channel/modelgrep image/video-only models); `/live provider <id> on` primes the catalog via stale sync; `teamorouter` is key-gated via `TEAMO_API_KEY` (catalog `auth: bearer`); `gemini` profile validation fixed (`catalog.auth`); relative imports use explicit `.ts` extensions; adapter import smoke tests added
@@ -228,9 +225,7 @@ The following items were identified during the integration of modelgrep discover
 | Provider | Status | What to verify |
 |---|---|---|
 | free-modelgrep | OK HTTP 200, ?free=1 works | CLOSED: `m.capabilities.reasoning` treated as unknown D16 level with `source: "capabilities.reasoning"` (done, 1.4.2); B-channel vendor mapping is closed-world by design — `B_CHANNEL_VENDOR_MAP` maps only vendors with a registered provider (nvidia*/google*); unmapped vendors are intentionally dropped (no provider to serve them) |
-| free-nararouter | FAIL connection failed even with VPN from RF | Endpoint may be blocked or down; no further action possible |
-| free-freerouter | FAIL connection failed even with VPN from RF | Endpoint may be blocked or down; no further action possible |
-| free-teamorouter | FAIL HTTP 401 (requires x-api-key) | No no-key path confirmed (source [165]); 1.4.2: key-gated via `TEAMO_API_KEY` (`credential.env`, catalog `auth: bearer`) — catalog stays empty until the key is set |
+| free-teamorouter | OK HTTP 200 with TEAMO_API_KEY | 5 models with `-free` suffix confirmed; key-gated via `TEAMO_API_KEY` — catalog stays empty until the key is set |
 | free-orcarouter | OK HTTP 200 via VPN from RF | 2 free models confirmed (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free); source [150] claims 4 |
 
 ### Code improvements (done in 1.4.2)

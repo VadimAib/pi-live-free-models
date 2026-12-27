@@ -36,8 +36,6 @@ describe("profiles: modelgrep (catalog-only)", () => {
 
 describe("profiles: RU routers (opt-in, no-key)", () => {
   const ruNoKeyProfiles = [
-    "nararouter.json",
-    "freerouter.json",
     "orcarouter.json",
   ];
 

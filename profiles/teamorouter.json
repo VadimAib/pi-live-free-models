@@ -17,12 +17,12 @@
     "note": "OpenAI-compatible router; source [150] claims no key required and 2 free DeepSeek models, 1M ctx. **Live check: HTTP 401 requiring `x-api-key: sk-teamo-*` or `Authorization: Bearer` — no no-key path confirmed** (source [165]). Key-gated: set `TEAMO_API_KEY` to enable catalog sync; without it the catalog stays empty (D5 anonymous lane). [150][165]"
   },
   "freeFilter": { "mode": "native" },
-  "freeSignals": ["price-zero"],
+  "freeSignals": ["price-zero", "suffix:-free"],
   "quotas": [
-    { "class": "none", "note": "2 free DeepSeek models, 1M context claimed by [150] but key-gated in practice" }
+    { "class": "none", "note": "5 free models with -free suffix (deepseek-flash-1214-free, deepseek-flash-free, deepseek-v4-flash-free, gemini-4-hydrogen-free, glm-5.3-flash-free); key-gated via TEAMO_API_KEY in practice" }
   ],
   "preconditions": [
     { "type": "note", "display": "Key-gated: live check returned HTTP 401 requiring a `sk-teamo-*` API key (source [165] confirms no no-auth path). Set TEAMO_API_KEY to use it; may require VPN from the Russian Federation [150][165]" }
   ],
-  "source": "[150] (live-checked 2026: HTTP 401, API key required — contradicts [150])"
+  "source": "[150] (live-checked 2026: HTTP 200 with TEAMO_API_KEY, 5 free models with -free suffix confirmed)"
 }

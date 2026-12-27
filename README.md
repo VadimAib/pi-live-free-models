@@ -117,10 +117,10 @@ Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
   Feeds `free-nim` and `free-gemini` via B_CHANNEL_VENDOR_MAP [158].
 
 **No-key inference routers (opt-in, disabled by default, `/live on` to enable):**
-- NaraRouter `free-nararouter` (router.bynara.id) — up to 7M tokens/day + 10 req/min, up to 51 models [150]
-- FreeRouter `free-freerouter` (freerouter.eu.cc) — 1 model qwen3.8-max, 100 req/min reset every 60 s [150]
-- TeamoRouter `free-teamorouter` (teamorouter.com) — 2 free DeepSeek models, 1M ctx [150]
-- OrcaRouter `free-orcarouter` (orcarouter.ai) — 4 free endpoints [150]
+- NaraRouter `free-nararouter` (router.bynara.id) — up to 7M tokens/day + 10 req/min, up to 51 models per [150]. Live check: HTTP 000, may require VPN from RF.
+- FreeRouter `free-freerouter` (freerouter.eu.cc) — 1 model qwen3.8-max, 100 req/min reset every 60 s per [150]. Live check: HTTP 000, may require VPN from RF.
+- TeamoRouter `free-teamorouter` (teamorouter.com) — 2 free DeepSeek models, 1M ctx per [150]. Live check: HTTP 401, requires x-api-key.
+- OrcaRouter `free-orcarouter` (orcarouter.ai) — 4 free endpoints per [150]. Live check: HTTP 301 Cloudflare redirect.
   All four are `optIn`, `auth: none`, no API key, `c1Pending` (no-auth inference not verified per [165]);
   may require VPN from the Russian Federation; small quotas — test before relying.
 

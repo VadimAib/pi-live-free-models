@@ -14,7 +14,7 @@
     "endpoint": "https://orcarouter.ai/v1/models",
     "auth": "none",
     "maxStalenessHours": 4,
-    "note": "No-key OpenAI-compatible router; 4 free endpoints (deepseek-v4-flash-free, qwen3.8-27b-free, …). No-auth inference is NOT verified (source 165: none verified). May require VPN from the Russian Federation [150][165]"
+    "note": "No-key OpenAI-compatible router; 4 free endpoints (deepseek-v4-flash-free, qwen3.8-27b-free, …) per source [150]. No-auth inference is NOT verified (source 165: none verified). **Live check: endpoint returned HTTP 301 (Cloudflare redirect), inaccessible directly.** [150][165]"
   },
   "freeFilter": { "mode": "native" },
   "freeSignals": ["price-zero"],
@@ -22,7 +22,7 @@
     { "class": "none", "note": "4 free endpoints, small router quota [150]" }
   ],
   "preconditions": [
-    { "type": "note", "display": "No-key (no API key). May require VPN from the Russian Federation; sites may block. Unverified no-auth inference — test before relying [150][165]" }
+    { "type": "note", "display": "No-key (no API key) per source [150], but live check returned HTTP 301 (Cloudflare). May require VPN from the Russian Federation; sites may block. Unverified no-auth inference — test before relying [150][165]" }
   ],
-  "source": "[150]"
+  "source": "[150] (live-checked 2026: HTTP 301 Cloudflare redirect, inaccessible directly)"
 }

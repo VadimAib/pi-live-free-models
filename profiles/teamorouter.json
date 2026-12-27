@@ -14,7 +14,7 @@
     "endpoint": "https://teamorouter.com/v1/models",
     "auth": "none",
     "maxStalenessHours": 4,
-    "note": "No-key OpenAI-compatible router; 2 free DeepSeek models, 1M ctx. No-auth inference is NOT verified (source 165: none verified). May require VPN from the Russian Federation [150][165]"
+    "note": "No-key OpenAI-compatible router; 2 free DeepSeek models, 1M ctx per source [150]. No-auth inference is NOT verified (source 165: none verified). **Live check: endpoint returned HTTP 401 requiring x-api-key (sk-teamo-*) — contradicts source [150] which claims no key required.** [150][165]"
   },
   "freeFilter": { "mode": "native" },
   "freeSignals": ["price-zero"],
@@ -22,7 +22,7 @@
     { "class": "none", "note": "2 free DeepSeek models, 1M context [150]" }
   ],
   "preconditions": [
-    { "type": "note", "display": "No-key (no API key). May require VPN from the Russian Federation; sites may block. Unverified no-auth inference — test before relying [150][165]" }
+    { "type": "note", "display": "No-key (no API key) per source [150], but live check returned HTTP 401 requiring x-api-key: sk-teamo-* or Authorization Bearer. May require VPN from the Russian Federation; sites may block. Unverified no-auth inference — test before relying [150][165]" }
   ],
-  "source": "[150]"
+  "source": "[150] (live-checked 2026: HTTP 401, API key required — contradicts [150])"
 }

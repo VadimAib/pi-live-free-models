@@ -14,7 +14,7 @@
     "endpoint": "https://freerouter.eu.cc/v1/models",
     "auth": "none",
     "maxStalenessHours": 4,
-    "note": "No-key OpenAI-compatible router; 1 free model (qwen3.8-max), ~100K ctx. No-auth inference is NOT verified (source 165: none verified). May require VPN from the Russian Federation [150][165]"
+    "note": "No-key OpenAI-compatible router; 1 free model (qwen3.8-max), ~100K ctx per source [150]. No-auth inference is NOT verified (source 165: none verified). **Live check: endpoint returned HTTP 000 (connection failed) from this environment — may require VPN from the Russian Federation.** [150][165]"
   },
   "freeFilter": { "mode": "native" },
   "freeSignals": ["price-zero"],
@@ -22,7 +22,7 @@
     { "class": "none", "note": "100 req/min, resets every 60 s; ~86.7% uptime via /v1/status [150]" }
   ],
   "preconditions": [
-    { "type": "note", "display": "No-key (no API key). May require VPN from the Russian Federation; sites may block. 1 free model only (qwen3.8-max). Unverified no-auth inference — test before relying [150][165]" }
+    { "type": "note", "display": "No-key (no API key). May require VPN from the Russian Federation; sites may block. Live check: endpoint unreachable (HTTP 000) from this environment. 1 free model only (qwen3.8-max). Unverified no-auth inference — test before relying [150][165]" }
   ],
-  "source": "[150]"
+  "source": "[150] (live-checked 2026: endpoint unreachable without VPN from this environment)"
 }

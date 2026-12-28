@@ -76,12 +76,13 @@ export const modelsDevV2: Adapter = ({ profile, raw }) => {
     if (effort) {
       reasoning = { level: effort, maxTokens: undefined, source: "reasoning_effort" };
     } else if (raw.reasoning_effort !== undefined) {
-      reasoning = { level: undefined, maxTokens: undefined, source: "reasoning_effort" };
+      // parameter declared but no concrete level -> model can think, default medium
+      reasoning = { level: "medium", maxTokens: undefined, source: "reasoning_effort" };
     } else {
       const thinking = raw.reasoning ?? raw.thinking;
       if (typeof thinking === "boolean") {
         reasoning = thinking
-          ? { level: undefined, maxTokens: undefined, source: "models-dev" }
+          ? { level: "medium", maxTokens: undefined, source: "models-dev" }
           : { level: "none", maxTokens: undefined, source: "models-dev" };
       }
     }

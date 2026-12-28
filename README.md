@@ -2,6 +2,8 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
+**Version:** 1.8.10
+
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
 
@@ -74,7 +76,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.8.7
+pi install npm:pi-live-free-models@1.8.10
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -135,12 +137,14 @@ Reasoning levels are defined **only from direct provider signals** — never gue
 | Source | `reasoning` value | Meaning |
 |---|---|---|
 | Provider says `reasoning_effort: high` | `{ level: "high", source: "reasoning_effort" }` | confirmed level |
-| Provider declares `reasoning_effort` but gives no value | `{ level: undefined, source: "reasoning_effort" }` | parameter known, level unknown |
-| Provider says `supports_thinking: true` | `{ level: undefined, source: "supports_thinking" }` | thinking confirmed, level unknown |
+| Provider declares `reasoning_effort` but gives no value | `{ level: "medium", source: "reasoning_effort" }` | model can think, level defaults to medium |
+| Provider says `supports_thinking: true` | `{ level: "medium", source: "supports_thinking" }` | thinking confirmed, level defaults to medium |
 | Provider says `supports_thinking: false` | `{ level: "none", source: "supports_thinking" }` | confirmed no reasoning |
-| B-channel entry says `capabilities.reasoning: true` | `{ level: undefined, source: "capabilities.reasoning" }` | capability flag only, level unknown |
-| Vendor docs say "thinking enabled" | `{ level: "low"|"high", source: "agnes-docs" | "gemini-docs" | "groq-docs-table" | "models-dev" | "gemini-api" | "static-table" }` | docs-confirmed level from a named table/page |
+| B-channel entry says `capabilities.reasoning: true` | `{ level: "medium", source: "capabilities.reasoning" }` | capability flag only, level defaults to medium |
+| Vendor docs say "thinking enabled" | `{ level: "medium", source: "agnes-docs" | "gemini-docs" | "groq-docs-table" | "models-dev" | "gemini-api" | "static-table" }` | docs-confirmed thinking, level defaults to medium |
 | Nothing reported | field absent (`undefined`) | data not available — not "confirmed no reasoning" |
+
+Some models are confirmed by developers to support thinking even when the provider API is silent (listed in `lib/reasoning-overrides.ts`). These appear with `{ level: "medium", source: "reasoning-overrides (manual)" }`.
 
 Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models below that level from `/model`. Models with unknown level are also hidden when the filter is active. Per-provider override via `overlay.providers[].reasoningMinLevel`.
 
@@ -208,6 +212,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.8.10:** D16 revised — confirmed thinking capability now defaults to `level: "medium"` instead of `undefined` across all adapters (Kilo/OpenAI-list, Groq docs, Agnes docs, Gemini docs, OpenCode models-dev, B-channel/modelgrep). Added `lib/reasoning-overrides.ts` — static manual per-model overrides (`providerId/modelId` → level) that take highest priority. Nemotron 3.5 Super VL (Kilo and Cline) hardcoded to `medium` based on NVIDIA Model Card confirmation (`enable_thinking=True/False`). Models below `reasoningMinLevel` filter are still hidden; models with unknown level remain hidden when filter is active.
 - **1.8.7:** fixed `isZero` in `adapters/openai-list.ts` — now handles zero price strings like `"0.000000"` (previously only `"0"` and `"0.0"`). OrcaRouter models with `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free) now pass the `request-zero` free filter and appear in `/model`.
 - **1.8.6:** fixed `profiles/orcarouter.json` — corrected `baseUrl` and `catalog.endpoint` from `https://orcarouter.ai` to `https://api.orcarouter.ai`; OrcaRouter API lives at `api.orcarouter.ai` (web site returns HTML 404 for API paths). This was the cause of 404 errors on `/v1/chat/completions` calls.
 - **1.8.5:** fixed OrcaRouter free detection — removed `no-pricing` signal (caught non-free `oc-*` models), restored `router-builtin` requiring `router.builtin === true`, added `request-zero` signal for `pricing.request === "0"` models. `free-orcarouter` now detects exactly 7 free models (5 orcarouter built-in routers + deepseek-v4.1-flash-1214-free + glm-5.3-flash-free) instead of all 220 catalog models.

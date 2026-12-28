@@ -111,7 +111,8 @@ export const openaiList: Adapter = ({ profile, raw }) => {
     }
     const raw = m as Record<string, unknown>;
     // reasoning_effort from the provider's parameter schema (OpenAI-compatible): low | medium | high.
-    // If the provider declared support for the parameter but gave no concrete value, the level is unknown.
+    // If the provider declared support for the parameter but gave no concrete value,
+    // we know the model can think — default to "medium".
     let reasoning: ReasoningInfo | undefined;
     const supportedParams = Array.isArray(m.supported_parameters) ? m.supported_parameters : [];
     if (supportedParams.includes("reasoning_effort")) {
@@ -119,14 +120,19 @@ export const openaiList: Adapter = ({ profile, raw }) => {
       if (effort === "low" || effort === "medium" || effort === "high") {
         reasoning = { level: effort, maxTokens: undefined, source: "reasoning_effort" };
       } else {
-        reasoning = { level: undefined, maxTokens: undefined, source: "reasoning_effort" };
+        reasoning = { level: "medium", maxTokens: undefined, source: "reasoning_effort" };
       }
+    }
+    // Kilo/OpenRouter-compatible: "reasoning" in supported_parameters means the model
+    // supports configurable reasoning (enable_thinking), even without reasoning_effort.
+    if (!reasoning && supportedParams.includes("reasoning")) {
+      reasoning = { level: "medium", maxTokens: undefined, source: "supported_parameters" };
     }
     // supports_thinking / reasoning as a flag for the presence of reasoning (no level)
     const thinking = raw.supports_thinking ?? raw.reasoning;
     if (!reasoning && typeof thinking === "boolean") {
       reasoning = thinking
-        ? { level: undefined, maxTokens: undefined, source: "supports_thinking" }
+        ? { level: "medium", maxTokens: undefined, source: "supports_thinking" }
         : { level: "none", maxTokens: undefined, source: "supports_thinking" };
     }
     out.push({

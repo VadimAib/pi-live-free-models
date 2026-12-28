@@ -37,7 +37,7 @@ function isFreePrice(raw: string): boolean {
 
 /** Extract reasoning level from a table cell.
  *  Accepts explicit values like "low", "medium", "high", "max" or "none".
- *  Returns undefined when the cell does not declare a recognized level. */
+ *  Returns "medium" when the cell confirms thinking support without a specific level. */
 function extractReasoningFromCell(raw: string): ReasoningInfo | undefined {
   const cleaned = stripTags(raw).trim();
   if (!cleaned) return undefined;
@@ -45,7 +45,7 @@ function extractReasoningFromCell(raw: string): ReasoningInfo | undefined {
   if (level) return { level, maxTokens: undefined, source: "groq-docs-table" };
   // Cells like "thinking: enabled" without a numeric level
   if (/thinking\b/i.test(cleaned) && /\b(enabled|supported|available|yes|true)\b/i.test(cleaned)) {
-    return { level: undefined, maxTokens: undefined, source: "groq-docs-table" };
+    return { level: "medium", maxTokens: undefined, source: "groq-docs-table" };
   }
   return undefined;
 }

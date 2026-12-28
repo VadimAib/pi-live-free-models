@@ -22,6 +22,7 @@ import type {
   QuotaState,
 } from "./types.ts";
 import { DEFAULT_QUOTA_STATE, SCHEMA_VERSION, safeReasoningLevel } from "./types.ts";
+import { REASONING_OVERRIDES } from "./reasoning-overrides.ts";
 
 /** D2 adapter registry: name -> pure parser (data in -> data out) */
 export type AdapterMap = Record<string, Adapter>;
@@ -283,6 +284,14 @@ export function toProviderModel(h: {
   // these are our own seed defaults, replaced by live catalog fields when present.
   const flags: Record<string, unknown> = { ...(h.flags ?? {}) };
   if (h.output) flags.output = h.output;
+
+  // Приоритет уровней мышления:
+  // 1. Ручной оверрайд (разработчик подтвердил уровень для конкретной модели)
+  // 2. Сигнал от провайдера (уже распознан адаптером, может быть medium/undefined/none)
+  const overrideKey = `${profile.providerId}/${h.id}`;
+  const override = REASONING_OVERRIDES[overrideKey];
+  const finalReasoning = override ?? h.reasoning;
+
   return {
     id: h.id,
     name: h.name ?? h.id,
@@ -296,7 +305,7 @@ export function toProviderModel(h: {
     // error for providers that omit max_completion_tokens (e.g. orcarouter
     // free models report pricing.request=0 but no max_completion_tokens).
     maxTokens: h.maxTokens ?? 8192,
-    reasoning: h.reasoning,
+    reasoning: finalReasoning,
     flags: {
       ...flags,
       ...(h.contextWindow === undefined ? { contextWindowEstimated: true } : {}),
@@ -746,11 +755,11 @@ export async function syncBChannel(
           const effort = safeReasoningLevel(m.reasoning_effort ?? m.reasoning);
           if (effort) return { level: effort, maxTokens: undefined, source: "reasoning_effort" };
           if (m.reasoning_effort !== undefined || m.reasoning !== undefined) {
-            return { level: undefined, maxTokens: undefined, source: "reasoning_effort" };
+            return { level: "medium", maxTokens: undefined, source: "reasoning_effort" };
           }
-          if (m.supports_thinking === true) return { level: undefined, maxTokens: undefined, source: "supports_thinking" };
+          if (m.supports_thinking === true) return { level: "medium", maxTokens: undefined, source: "supports_thinking" };
           if (m.supports_thinking === false) return { level: "none", maxTokens: undefined, source: "supports_thinking" };
-          if (m.capabilities?.reasoning === true) return { level: undefined, maxTokens: undefined, source: "capabilities.reasoning" };
+          if (m.capabilities?.reasoning === true) return { level: "medium", maxTokens: undefined, source: "capabilities.reasoning" };
           return undefined;
         })(),
         flags: { thirdPartyFlag: s.id, free: true, output: Array.isArray(m.modality?.output) ? m.modality.output : undefined },

@@ -103,7 +103,8 @@ function extractMaxOutput(html: string): number | null {
 
 /** Extract reasoning info from a doc page HTML.
  *  Only explicit provider statements: "reasoning ... low/medium/high/max" or
- *  "thinking enabled/supported". Never guesses from model id/name. */
+ *  "thinking enabled/supported". Never guesses from model id/name.
+ *  When thinking is confirmed without a specific level, defaults to "medium". */
 function extractReasoning(html: string): ReasoningInfo | undefined {
   const text = stripTags(html);
   // Explicit level declaration, e.g. "reasoning effort: high" or "thinking mode: medium"
@@ -112,9 +113,9 @@ function extractReasoning(html: string): ReasoningInfo | undefined {
     const level = safeReasoningLevel(levelMatch[1]);
     if (level) return { level, maxTokens: undefined, source: "agnes-docs" };
   }
-  // Fact of thinking support without a declared level
+  // Fact of thinking support without a declared level -> default medium
   if (/\bthinking\b[^\n]{0,100}?(enabled|supported|available)/i.test(text)) {
-    return { level: undefined, maxTokens: undefined, source: "agnes-docs" };
+    return { level: "medium", maxTokens: undefined, source: "agnes-docs" };
   }
   return undefined;
 }

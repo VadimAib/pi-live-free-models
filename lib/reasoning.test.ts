@@ -96,10 +96,10 @@ describe("extractAgnesReasoning (from HTML docs)", () => {
     assert.deepStrictEqual(r, { level: "medium", maxTokens: undefined, source: "agnes-docs" });
   });
 
-  it("returns undefined level when only 'thinking enabled' is present", () => {
+  it("returns medium level when only 'thinking enabled' is present", () => {
     const html = `<p>Thinking enabled</p>`;
     const r = extractAgnesReasoning(html);
-    assert.deepStrictEqual(r, { level: undefined, maxTokens: undefined, source: "agnes-docs" });
+    assert.deepStrictEqual(r, { level: "medium", maxTokens: undefined, source: "agnes-docs" });
   });
 
   it("returns undefined when no reasoning info", () => {
@@ -117,10 +117,10 @@ describe("extractGeminiReasoning (from HTML docs)", () => {
     assert.deepStrictEqual(r, { level: "max", maxTokens: undefined, source: "gemini-docs" });
   });
 
-  it("returns undefined level when only 'thinking supported' is present", () => {
+  it("returns medium level when only 'thinking supported' is present", () => {
     const html = `<p>Thinking supported</p>`;
     const r = extractGeminiReasoning(html);
-    assert.deepStrictEqual(r, { level: undefined, maxTokens: undefined, source: "gemini-docs" });
+    assert.deepStrictEqual(r, { level: "medium", maxTokens: undefined, source: "gemini-docs" });
   });
 
   it("returns undefined when no reasoning info", () => {
@@ -167,7 +167,7 @@ describe("extractGroqReasoningFromCell (Groq docs table cell)", () => {
 
   it("detects thinking enabled without level", () => {
     const r = extractGroqReasoningFromCell("thinking: enabled");
-    assert.deepStrictEqual(r, { level: undefined, maxTokens: undefined, source: "groq-docs-table" });
+    assert.deepStrictEqual(r, { level: "medium", maxTokens: undefined, source: "groq-docs-table" });
   });
 });
 

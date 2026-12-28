@@ -112,9 +112,9 @@ function extractReasoning(html: string): ReasoningInfo | undefined {
     const level = safeReasoningLevel(levelMatch[1]);
     if (level) return { level, maxTokens: undefined, source: "gemini-docs" };
   }
-  // Fact of thinking support without a declared level
+  // Fact of thinking support without a declared level -> default medium
   if (/\bthinking\b[^\n]{0,100}?(enabled|supported|available)/i.test(text)) {
-    return { level: undefined, maxTokens: undefined, source: "gemini-docs" };
+    return { level: "medium", maxTokens: undefined, source: "gemini-docs" };
   }
   return undefined;
 }
@@ -147,7 +147,7 @@ export const geminiModelDocs: Adapter = ({ profile, raw }) => {
     const reasoning =
       reasoningFromDocs ??
       (thinkingIds.has(modelId)
-        ? { level: undefined, maxTokens: undefined, source: "gemini-api" }
+        ? { level: "medium", maxTokens: undefined, source: "gemini-api" }
         : undefined);
 
     hits.push({

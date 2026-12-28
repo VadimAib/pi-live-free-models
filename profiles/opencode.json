@@ -4,6 +4,7 @@
   "name": "OpenCode",
   "role": "register",
   "tiers": ["G1"],
+  "optIn": true,
   "c1Pending": false,
   "api": "openai-completions",
   "baseUrl": "https://opencode.ai/inference/openai/v1",

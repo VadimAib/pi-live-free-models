@@ -7,6 +7,9 @@ All notable changes to `pi-live-free-models` are documented in this file.
 ### Fixed
 - `adapters/openai-list.ts`: `isZero` now handles zero price strings like `"0.000000"` (previously only `"0"` and `"0.0"` were recognised). OrcaRouter models with `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free) now pass the `request-zero` free filter and appear in `/model`.
 
+### Added
+- `index.ts`: PI reliably carries only the first two words of a command, so `/live provider <id> on|off` (3–4 words) is mangled by the host on submit (the second word is replaced by a completion candidate, e.g. `/live on` / `/live off` / `/live <id>`). Added PI-safe two-word top-level commands `/provider-on <id>` and `/provider-off <id>` (command + provider id = exactly two words) that enable/disable a single `free-*` provider. State is persisted in the overlay, the provider is re-registered immediately, and `/provider-on <id>` primes the catalog via a stale sync. Both share `setProviderState()` with the existing `/live provider <id> on|off` branch (which still works for RPC/full-line clients). Autocompletion offers provider ids.
+
 ## [1.8.6] — unreleased
 
 ### Fixed

@@ -87,7 +87,7 @@ Commands (all `notify`-only, print/json-safe):
 
 | command | meaning |
 |---|---|
-| `/live refresh` | forced catalog sync of all enabled channels |
+| `/live refresh` | forced catalog sync of all enabled channels; if new models appear compared to the last on-disk snapshot, reports `+N новых моделей — выполните /reload, чтобы они появились в /model` |
 | `/live status` | per-provider tier, last sync vs `maxStalenessHours`, D7 quota lines, D16 reasoning level counts per provider |
 | `/live off` | disable all `free-*` providers (persisted in overlay, immediate unregister) |
 | `/live on` | re-enable, re-register, sync (also enables all G2 opt-in providers such as Infron; precondition shown in `/live status`) |
@@ -95,7 +95,18 @@ Commands (all `notify`-only, print/json-safe):
 | `/live provider` | list all providers with their effective enabled state |
 | `/live provider <id>` | show effective enabled state of one provider (`on` / `off` / opt-in / globally disabled) |
 | `/live provider <id> on|off` | enable/disable a single provider (persisted in overlay, immediate re-register + stale sync so the catalog is primed) |
+| `/provider-on <id>` | PI-safe two-word form: enable a single provider (works when PI's input truncates past two words) |
+| `/provider-off <id>` | PI-safe two-word form: disable a single provider (works when PI's input truncates past two words) |
 | `/live provider` (no args) | list all providers with their effective enabled state |
+
+### Уведомления о новых моделях
+
+После любого рефреша каталога (`/live refresh` или автоматический startup warm-up при новой сессии) расширение сравнивает число моделей в снимке до и после синка, сверяясь с последним сохранённым `catalog-snapshot.json` на диске. Если после рефреша появились новые модели, выводится уведомление уровня `info`:
+
+- при `/live refresh`: `+N новых моделей — выполните /reload, чтобы они появились в /model`
+- при `session_start`: `в каталог появились новые бесплатные модели — выполните /reload, чтобы они отобразились в /model`
+
+Причина: провайдеры регистрируются один раз при загрузке расширения (`registerAll()`), а новый снимок применяется только после `/reload` (перерегистрации провайдеров). Чтобы новые модели стали видны в `/model`, сделайте `/reload` после такого уведомления.
 
 **Default state:** all `free-*` providers are **enabled by default** after installation — free models appear in `/model` right away, no `/live on` required. `/live off` persists `enabled: false` in the overlay, so the next start respects it until you run `/live on`.
 
@@ -109,6 +120,11 @@ If you don't have an API key for a particular provider (or simply don't want its
 - `/live provider` — list all providers with their current state
 
 This is independent of `/live off|on` (which toggles *all* providers at once) and of the per-provider G2 opt-in logic. A provider disabled via `/live provider <id> off` is unregistered immediately and its models disappear from `/model`.
+
+> **Ограничение ввода PI:** интерактивный ввод команд в PI надёжно передаёт только первые два слова, поэтому `/live provider <id> on|off` (3–4 слова) при подтверждении может быть искажён хостом (второе слово заменяется кандидатом автодополнения, например `/live on` / `/live off` / `/live <id>`). Если `/live provider <id> on|off` не доходит, используйте двухсловные команды, которые PI передаёт без искажений:
+> - `/provider-on <id>` — включить одного провайдера
+> - `/provider-off <id>` — выключить одного провайдера
+> Обе сохраняют состояние в overlay и immédiatement перерегистрируют провайдера; `/provider-on <id>` также прогревает каталог через stale-синк. Автодополнение подсказывает id провайдеров.
 
 Image/video-generation-only models (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling and similar) are **hidden from `/model` by default** — Pi is used for text generation, not image/video. Run `/live images on` to reveal them, `/live images off` to hide again, `/live images status` to see how many are hidden.
 
@@ -163,7 +179,7 @@ Most providers require an API key set as an environment variable before models c
 | `free-openrouter` | `OPENROUTER_API_KEY` | yes | — |
 | `free-pollinations` | `POLLINATIONS_API_KEY` | yes | keyed lane; anonymous lane is display-only [135] |
 | `free-kilo` | `KILO_API_KEY` | optional | works key-free with tighter limits |
-| `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143] |
+| `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143]; **opt-in, off by default** |
 | `free-cline` | — | — | not callable via API — visible in `/model` for discovery, calls return HTTP 403 [138][141] |
 | `free-modelgrep` | — | no | read-only discovery catalog, NO inference [158] |
 | `free-orcarouter` | `ORCAROUTER_API_KEY` | yes (for inference) | catalog sync works without key; inference requires key from orcarouter.ai dashboard; may need VPN from RF [150][165] |

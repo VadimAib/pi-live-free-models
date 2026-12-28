@@ -186,7 +186,7 @@ export default async function (pi: ExtensionAPI) {
   const isEnabled = (p: Profile) =>
     isOn() &&
     (overlay.providers?.[p.id]?.enabled !== false) &&
-    (p.optIn ? overlay.providers?.[p.id]?.enabled !== false : true); // opt-in on by default; explicit off wins
+    (!p.optIn || overlay.providers?.[p.id]?.enabled === true); // opt-in off by default; explicit on required
 
   // ------------------------------------------------- D1: register providers
 
@@ -218,6 +218,46 @@ export default async function (pi: ExtensionAPI) {
     unregisterAll();
     registerAll();
   };
+
+  // PI's command input reliably carries only the first two words, so
+  // `/live provider <id> on|off` (3-4 words) is mangled by the host on submit
+  // (the second word gets replaced by a completion candidate: /live on /live off /live <id>).
+  // setProviderState() is shared by the /live provider branch and by the
+  // two-word /live-provider-on|off commands below, which work in any PI build.
+  type CmdCtx = {
+    model?: { provider?: string };
+    signal?: AbortSignal;
+    ui: { notify: (msg: string, level?: string) => void };
+  };
+
+  async function setProviderState(p: Profile, enabled: boolean, ctx: CmdCtx): Promise<void> {
+    const notify = ctx.ui.notify.bind(ctx.ui);
+    overlay.providers ??= {};
+    overlay.providers[p.id] ??= {};
+    overlay.providers[p.id].enabled = enabled;
+    await saveOverlay(overlay);
+    reRegister();
+
+    if (enabled) {
+      if (!isOn()) {
+        notify(`pi-live-free-models: ${p.providerId} enabled in overlay, but free-* providers are globally off — run /live on to register it`, "warning");
+        return;
+      }
+      // prime the catalog for a freshly enabled provider (mirrors global /live on);
+      // otherwise the provider registers with 0 models until the next sync event
+      await syncStale(ctx.signal);
+      notify(`pi-live-free-models: ${p.providerId} enabled (persisted in overlay) + sync done`, "info");
+      return;
+    }
+
+    const active = ctx.model?.provider;
+    notify(
+      active === p.providerId
+        ? `pi-live-free-models: ${p.providerId} disabled; active model ${active} is being disabled — switch via /model first`
+        : `pi-live-free-models: ${p.providerId} disabled (persisted in overlay)`,
+      "warning",
+    );
+  }
 
   // ------------------------------------------------- D8: sync machinery
 
@@ -286,6 +326,18 @@ export default async function (pi: ExtensionAPI) {
   // network hits, and failures of single providers never wipe good snapshot data.
   let refreshInFlight: Promise<void> | null = null;
 
+  /** Total number of models currently in the in-memory snapshot. */
+  const countSnapshotModels = (): number => {
+    let total = 0;
+    for (const entries of Object.values(engine.snapshot.providers ?? {})) {
+      total += entries.length;
+    }
+    return total;
+  };
+
+  /** Set when warm-up adds models compared to the last on-disk snapshot. */
+  let warmupAddedModels = false;
+
   /** Stale-while-revalidate startup refresh (D1: never blocks startup).
    *  - stale channels sync CONCURRENTLY: a dead/slow endpoint does not
    *    serial-block the rest
@@ -308,6 +360,7 @@ export default async function (pi: ExtensionAPI) {
         const deadlineTimer = setTimeout(() => deadlineController.abort(), 8_000);
         const signal_ = combineSignals(signal, deadlineController.signal);
 
+        const modelsBefore = countSnapshotModels();
         const stale = profiles.filter(
           (p) =>
             p.role === "register" &&
@@ -338,6 +391,9 @@ export default async function (pi: ExtensionAPI) {
 
         await saveSnapshot(engine.snapshotForWrite());
         await saveQuotaState(engine.quota);
+
+        const modelsAfter = countSnapshotModels();
+        if (modelsAfter > modelsBefore) warmupAddedModels = true;
       } catch (err) {
         console.error(`pi-live-free-models: startup refresh failed: ${String(err)}`);
       }
@@ -357,13 +413,20 @@ export default async function (pi: ExtensionAPI) {
     // start a competing sync. Notify once when the warm-up settles.
     const notify = ctx.ui.notify.bind(ctx.ui);
     const p = refreshInFlight ?? (refreshInFlight = startupRefresh(ctx.signal));
-    void p.then(
-      () =>
+    void p.then(() => {
+      if (warmupAddedModels) {
+        warmupAddedModels = false;
+        notify(
+          "pi-live-free-models: в каталог появились новые бесплатные модели — выполните /reload, чтобы они отобразились в /model",
+          "info",
+        );
+      } else {
         notify(
           "pi-live-free-models: startup catalog warm-up complete — free models served from snapshot",
           "info",
-        ),
-    );
+        );
+      }
+    });
   });
 
   pi.on("model_select", async (event, ctx) => {
@@ -462,9 +525,13 @@ export default async function (pi: ExtensionAPI) {
           return;
         case "refresh": {
           const notify = ctx.ui.notify.bind(ctx.ui);
+          const modelsBefore = countSnapshotModels();
           const results = await syncAll(ctx.signal);
+          const modelsAfter = countSnapshotModels();
+          const added = modelsAfter - modelsBefore;
           const lines = results.map((r) => `${r.channel} ${r.ok ? "ok" : "FAIL"} ${r.models} free ${r.error ?? ""}`.trim());
-          notify(`pi-live-free-models: ${results.filter((r) => r.ok).length}/${results.length} channels ok\n${lines.join("\n")}`, "info");
+          const suffix = added > 0 ? `\n+${added} новых моделей — выполните /reload, чтобы они появились в /model` : "";
+          notify(`pi-live-free-models: ${results.filter((r) => r.ok).length}/${results.length} channels ok\n${lines.join("\n")}${suffix}`, "info");
           return;
         }
         case "status": {
@@ -581,30 +648,11 @@ export default async function (pi: ExtensionAPI) {
             return;
           }
           if (action === "on" || action === "enable") {
-            overlay.providers[p.id].enabled = true;
-            await saveOverlay(overlay);
-            reRegister();
-            // prime the catalog for a freshly enabled provider (mirrors global /live on);
-            // otherwise the provider registers with 0 models until the next sync event
-            await syncStale(ctx.signal);
-            if (!isOn()) {
-              notify(`pi-live-free-models: ${p.providerId} enabled in overlay, but free-* providers are globally off — run /live on to register it`, "warning");
-            } else {
-              notify(`pi-live-free-models: ${p.providerId} enabled (persisted in overlay) + sync done`, "info");
-            }
+            await setProviderState(p, true, { model: ctx.model, signal: ctx.signal, ui: ctx.ui });
             return;
           }
           if (action === "off" || action === "disable") {
-            const active = ctx.model?.provider;
-            overlay.providers[p.id].enabled = false;
-            await saveOverlay(overlay);
-            reRegister();
-            notify(
-              active === p.providerId
-                ? `pi-live-free-models: ${p.providerId} disabled; active model ${active} is being disabled — switch via /model first`
-                : `pi-live-free-models: ${p.providerId} disabled (persisted in overlay)`,
-              "warning",
-            );
+            await setProviderState(p, false, { model: ctx.model, signal: ctx.signal, ui: ctx.ui });
             return;
           }
           ctx.ui.notify(`pi-live-free-models: usage: /live provider <id> on|off|status`, "error");
@@ -615,4 +663,37 @@ export default async function (pi: ExtensionAPI) {
       }
     },
   });
+
+  // PI's command input reliably carries only the first two words, so
+  // `/live provider <id> on|off` (3-4 words) is mangled by the host on submit
+  // (the second word gets replaced by a completion candidate).
+  // These two-word top-level commands (`/provider-on <id>`, `/provider-off <id>`)
+  // are the PI-safe way to enable/disable a single provider; they share
+  // setProviderState() with the /live provider branch.
+  const providerIdCompletions = (prefix: string) =>
+    profiles
+      .map((p) => p.providerId)
+      .filter((v) => v.startsWith(prefix ?? ""))
+      .map((v) => ({ value: v, label: v }));
+
+  const providerToggle = (verb: "on" | "off", enabled: boolean) => ({
+    description: `pi-live-free-models: ${enabled ? "enable" : "disable"} a free-* provider (PI-safe, two words: /provider-${verb} <id>)`,
+    getArgumentCompletions: providerIdCompletions,
+    handler: async (args: string, ctx: { model?: { provider?: string }; signal?: AbortSignal; ui: { notify: (msg: string, level?: string) => void } }) => {
+      const id = (args ?? "").trim().split(/\s+/)[0];
+      if (!id) {
+        ctx.ui.notify(`pi-live-free-models: usage: /provider-${verb} <provider-id>`, "error");
+        return;
+      }
+      const p = profiles.find((x) => x.providerId === id || x.id === id);
+      if (!p) {
+        ctx.ui.notify(`pi-live-free-models: unknown provider "${id}" - run /live provider to list`, "error");
+        return;
+      }
+      await setProviderState(p, enabled, { model: ctx.model, signal: ctx.signal, ui: ctx.ui });
+    },
+  });
+
+  pi.registerCommand("provider-on", providerToggle("on", true));
+  pi.registerCommand("provider-off", providerToggle("off", false));
 }

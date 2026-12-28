@@ -4,6 +4,7 @@
   "name": "DeepSeek",
   "role": "register",
   "tiers": ["G1"],
+  "optIn": true,
   "api": "openai-completions",
   "baseUrl": "https://api.deepseek.com/v1",
   "credential": { "env": "DEEPSEEK_API_KEY", "authJson": "deepseek", "optional": false },

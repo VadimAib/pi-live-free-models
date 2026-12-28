@@ -5,7 +5,7 @@ All notable changes to `pi-live-free-models` are documented in this file.
 ## [1.10.0] — unreleased
 
 ### Added
-- `profiles/deepseek.json` — DeepSeek API (`api.deepseek.com/v1`), OpenAI-compatible `chat/completions`; free tier 5M tokens for new users, no card required until grant is used [44]; `DEEPSEEK_API_KEY` required.
+- `profiles/deepseek.json` — DeepSeek API (`api.deepseek.com/v1`), OpenAI-compatible `chat/completions`; free tier 5M tokens for new users, no card required until grant is used [44]; `DEEPSEEK_API_KEY` required; **opt-in** (`optIn: true`) — free grant is one-time, not renewable, so provider ships disabled by default.
 - `profiles/cline.json`: added `optIn: true` — Cline free models return HTTP 403 "only available via Cline product surfaces" on API calls, IDE/CLI-only [138][141]; kept in catalog for discovery only.
 - `profiles/gemini.json`: added `optIn: true` — Google Gemini AI Studio requires `GOOGLE_API_KEY`; free tier 10 RPM / 20 RPD / 250K TPM (Gemini Flash) [44][45].
 - `profiles/nvidia-nim.json`: added `optIn: true` — NVIDIA NIM requires NVIDIA Developer Program registration (free, no card) [86]; free set comes via B-channel (modelgrep/freellm).

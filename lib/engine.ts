@@ -23,6 +23,7 @@ import type {
 } from "./types.ts";
 import { DEFAULT_QUOTA_STATE, SCHEMA_VERSION, safeReasoningLevel } from "./types.ts";
 import { REASONING_OVERRIDES } from "./reasoning-overrides.ts";
+import { MAX_TOKENS_OVERRIDES } from "./max-tokens-overrides.ts";
 
 /** D2 adapter registry: name -> pure parser (data in -> data out) */
 export type AdapterMap = Record<string, Adapter>;
@@ -268,6 +269,19 @@ export async function httpGet(
 
 const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
+/** Resolve max output tokens: live provider value > manual override (silent provider) > 8192 fallback.
+ * Never returns 0 — a zero limit makes Pi truncate the response immediately. */
+function resolveMaxTokens(h: { maxTokens?: number }, profile: Profile): number {
+  // 1. Live provider value — always wins when present and positive.
+  if (typeof h.maxTokens === "number" && h.maxTokens > 0) return h.maxTokens;
+  // 2. Manual override for providers that are silent (JS render, missing field).
+  const overrideKey = `${profile.providerId}/${h.id}`;
+  const override = MAX_TOKENS_OVERRIDES[overrideKey];
+  if (override) return override.maxTokens;
+  // 3. Conservative fallback to avoid zero-limit truncation.
+  return 8192;
+}
+
 export function toProviderModel(h: {
   id: string;
   name?: string;
@@ -298,18 +312,19 @@ export function toProviderModel(h: {
     input: h.input ?? ["text"],
     cost: { ...ZERO_COST },
     contextWindow: h.contextWindow ?? null,
-    // D16: never hardcode provider-specific limits, but null maxTokens causes
+    // D16: never hardcode provider-specific limits, but null/0 maxTokens causes
     // Pi to truncate responses immediately (thinking tokens consume the
     // entire budget and nothing is left for the actual answer). A sane
     // fallback prevents the "Response was truncated before completion"
     // error for providers that omit max_completion_tokens (e.g. orcarouter
     // free models report pricing.request=0 but no max_completion_tokens).
-    maxTokens: h.maxTokens ?? 8192,
+    // Order: live provider value > manual override (silent provider) > 8192 fallback.
+    maxTokens: resolveMaxTokens(h, profile),
     reasoning: finalReasoning,
     flags: {
       ...flags,
       ...(h.contextWindow === undefined ? { contextWindowEstimated: true } : {}),
-      ...(h.maxTokens === undefined ? { maxTokensEstimated: true } : {}),
+      ...(h.maxTokens === undefined || h.maxTokens === 0 ? { maxTokensEstimated: true } : {}),
     },
   };
 }

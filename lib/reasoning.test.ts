@@ -81,6 +81,85 @@ describe("toProviderModel reasoning passthrough", () => {
   });
 });
 
+// ---------------------------------------------------------------- toProviderModel maxTokens fallback
+
+describe("toProviderModel maxTokens fallback", () => {
+  const baseProfile = {
+    id: "test-provider",
+    providerId: "free-test",
+    name: "Test",
+    tiers: ["G0"] as const,
+    role: "register" as const,
+    catalog: {
+      adapter: "openai-list",
+      endpoint: "https://example.com/v1/models",
+      auth: "none" as const,
+      maxStalenessHours: 24,
+    },
+    freeFilter: { mode: "native" },
+    freeSignals: [],
+    quotas: [],
+    source: "test",
+  } as never;
+
+  it("uses provider maxTokens when positive", () => {
+    const entry = toProviderModel({ id: "m1", name: "M1", maxTokens: 32768 }, baseProfile);
+    assert.strictEqual(entry.maxTokens, 32768);
+    assert.strictEqual(entry.flags?.maxTokensEstimated, undefined);
+  });
+
+  it("maxTokens=0 falls back to 8192 (not zero)", () => {
+    const entry = toProviderModel({ id: "m2", name: "M2", maxTokens: 0 }, baseProfile);
+    assert.strictEqual(entry.maxTokens, 8192);
+    assert.strictEqual(entry.flags?.maxTokensEstimated, true);
+  });
+
+  it("maxTokens=undefined falls back to 8192", () => {
+    const entry = toProviderModel({ id: "m3", name: "M3" }, baseProfile);
+    assert.strictEqual(entry.maxTokens, 8192);
+    assert.strictEqual(entry.flags?.maxTokensEstimated, true);
+  });
+
+  it("manual override wins when provider is silent (undefined)", () => {
+    const clineProfile = {
+      ...baseProfile,
+      providerId: "free-cline",
+    } as never;
+    const entry = toProviderModel(
+      { id: "cline-free/nemotron-3.5-super-vl", name: "Nemotron" },
+      clineProfile
+    );
+    assert.strictEqual(entry.maxTokens, 4096);
+    assert.strictEqual(entry.flags?.maxTokensEstimated, true);
+  });
+
+  it("provider positive value wins over manual override", () => {
+    const clineProfile = {
+      ...baseProfile,
+      providerId: "free-cline",
+    } as never;
+    const entry = toProviderModel(
+      { id: "cline-free/nemotron-3.5-super-vl", name: "Nemotron", maxTokens: 16384 },
+      clineProfile
+    );
+    assert.strictEqual(entry.maxTokens, 16384);
+    assert.strictEqual(entry.flags?.maxTokensEstimated, undefined);
+  });
+
+  it("manual override wins when provider maxTokens=0", () => {
+    const clineProfile = {
+      ...baseProfile,
+      providerId: "free-cline",
+    } as never;
+    const entry = toProviderModel(
+      { id: "cline-free/nemotron-3.5-super-vl", name: "Nemotron", maxTokens: 0 },
+      clineProfile
+    );
+    assert.strictEqual(entry.maxTokens, 4096);
+    assert.strictEqual(entry.flags?.maxTokensEstimated, true);
+  });
+});
+
 // ---------------------------------------------------------------- extractAgnesReasoning
 
 describe("extractAgnesReasoning (from HTML docs)", () => {

@@ -135,11 +135,22 @@ export const openaiList: Adapter = ({ profile, raw }) => {
         ? { level: "medium", maxTokens: undefined, source: "supports_thinking" }
         : { level: "none", maxTokens: undefined, source: "supports_thinking" };
     }
+    // OpenRouter reports max_completion_tokens under top_provider.max_completion_tokens
+    // rather than as a top-level field. Fall back to it when the top-level field is absent.
+    const topProvider = (m as Record<string, unknown>).top_provider as
+      | { max_completion_tokens?: number }
+      | undefined;
+    const maxTokens =
+      m.max_completion_tokens ??
+      (typeof topProvider?.max_completion_tokens === "number"
+        ? topProvider.max_completion_tokens
+        : undefined);
+
     out.push({
       id: m.id,
       name: m.name ?? m.id,
       contextWindow: m.context_length ?? m.contextLength,
-      maxTokens: m.max_completion_tokens,
+      maxTokens,
       reasoning,
       flags,
     });

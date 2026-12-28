@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Version:** 1.8.10
+**Version:** 1.9.0
 
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
@@ -26,7 +26,9 @@ pi-live-free-models/
 │   ├── reasoning.test.ts unit tests for reasoning levels (node --test)
 │   ├── bchannel.test.ts  unit tests for B-channel mapping, D15 hiding, profile shape
 │   ├── adapters.test.ts  import smoke tests for all adapters
-│   └── live-command.test.ts end-to-end tests for the /live handler (mock Pi API, G3)
+│   ├── live-command.test.ts end-to-end tests for the /live handler (mock Pi API, G3)
+│   ├── reasoning-overrides.ts   static manual overrides for reasoning levels when provider does not report them
+│   └── max-tokens-overrides.ts  static manual overrides for maxTokens when provider omits max_completion_tokens / limit.output
 ├── adapters/             D2 parsers (pure data in/out, no side effects)
 │   ├── openai-list.ts    standard parser 1 (OpenRouter/Kiko/Pollinations/Infron)
 │   ├── modelsdev-v2.ts   standard parser 2 (OpenCode models.dev v2)
@@ -76,7 +78,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.8.10
+pi install npm:pi-live-free-models@1.9.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -150,6 +152,74 @@ Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models b
 
 `/live status` shows `[reasoning: N (high: 1, medium: 2, …)]` per provider.
 
+## Max output tokens (`maxTokens`)
+
+When a provider does not report `max_completion_tokens` / `output_token_limit` / `limit.output` (OpenRouter `/v1/models` omits it, Cline returns no limit fields, JS-rendered docs pages fail to load), Pi fell back to `8192`. A zero or missing limit causes Pi to truncate responses immediately — the "Response was truncated before completion" error. A manual override file `lib/max-tokens-overrides.ts` (`providerId/modelId` → `maxTokens`) takes effect after the provider value but before the 8192 fallback.
+
+Models with an estimated (non-provider) limit carry the flag `maxTokensEstimated: true` in `/live status` so they can be identified and added to the overrides file with verified data. Current overrides:
+
+```ts
+// Cline — API silent, no limit fields [01]
+"free-cline/cline-free/nemotron-3.5-super-vl": {
+  maxTokens: 4096,
+  source: "max-tokens-overrides (manual estimate; Cline API silent)",
+},
+
+// Kilo — API omits max_completion_tokens; confirmed via modelgrep [158]
+"free-kilo/nvidia/nemotron-3.5-super-vl:free": {
+  maxTokens: 131072,
+  source: "modelgrep API max_output (nvidia/nemotron-3.5-super-vl:free) [158]",
+},
+
+// NVIDIA NIM — B-channel via modelgrep; confirmed via modelgrep [158]
+"free-nim/nvidia/nemotron-3.5-super-vl:free": {
+  maxTokens: 131072,
+  source: "modelgrep API max_output (nvidia/nemotron-3.5-super-vl:free) [158]",
+},
+"free-nim/nvidia/nemotron-3.5-lightning:free": {
+  maxTokens: 65536,
+  source: "modelgrep API max_output (nvidia/nemotron-3.5-lightning:free) [158]",
+},
+"free-nim/nvidia/nemotron-3-ultra-550b-a55b:free": {
+  maxTokens: 65536,
+  source: "modelgrep API max_output (nvidia/nemotron-3-ultra-550b-a55b:free) [158]",
+},
+"free-nim/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+  maxTokens: 65536,
+  source: "modelgrep API max_output (nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free) [158]",
+},
+
+// Pollinations — API returns null; confirmed via modelgrep [158]
+"free-pollinations/liquid/lfm-3-1.7b:free": {
+  maxTokens: 8192,
+  source: "modelgrep API max_output (liquid/lfm-3-1.7b:free) [158]",
+},
+"free-pollinations/recursive/flint-v1.1:free": {
+  maxTokens: 235929,
+  source: "modelgrep API max_output (recursive/flint-v1.1:free) [158]",
+},
+"free-pollinations/scaledown/toolcall:free": {
+  maxTokens: 900000,
+  source: "modelgrep API max_output (scaledown/toolcall:free) [158]",
+},
+"free-pollinations/z-ai/glm-5.3:free": {
+  maxTokens: 943718,
+  source: "modelgrep API max_output (z-ai/glm-5.3:free) [158]",
+},
+
+// Pollinations — API returns null; no live source found (unverified estimate)
+"free-pollinations/openai/gpt-5.4-nano": {
+  maxTokens: 8192,
+  source: "max-tokens-overrides (estimate; Pollinations API returns null, no live source)",
+},
+
+// OpenRouter — top_provider.max_completion_tokens now read by adapter
+"free-openrouter/prime-intellect/intellect-4:free": {
+  maxTokens: 131072,
+  source: "OpenRouter API top_provider.max_completion_tokens (prime-intellect/intellect-4:free)",
+},
+```
+
 ## Vendors (profiles)
 
 OpenRouter [85][134], Kilo AI Gateway `ai-gateway.kilo.ai/api/v1` [140][142] (D13 single host),
@@ -212,6 +282,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.9.0:** Fixed "Response was truncated before completion" error — `lib/engine.ts` `toProviderModel()` now treats `maxTokens === 0` as missing and added `resolveMaxTokens()` with priority: provider value > manual override (`lib/max-tokens-overrides.ts`) > 8192 fallback. `adapters/openai-list.ts` now falls back to `top_provider.max_completion_tokens` for OpenRouter models. Added `lib/max-tokens-overrides.ts` with verified `maxTokens` values from modelgrep API [158] for Cline, Kilo, NIM, Pollinations and OpenRouter models.
 - **1.8.10:** D16 revised — confirmed thinking capability now defaults to `level: "medium"` instead of `undefined` across all adapters (Kilo/OpenAI-list, Groq docs, Agnes docs, Gemini docs, OpenCode models-dev, B-channel/modelgrep). Added `lib/reasoning-overrides.ts` — static manual per-model overrides (`providerId/modelId` → level) that take highest priority. Nemotron 3.5 Super VL (Kilo and Cline) hardcoded to `medium` based on NVIDIA Model Card confirmation (`enable_thinking=True/False`). Models below `reasoningMinLevel` filter are still hidden; models with unknown level remain hidden when filter is active.
 - **1.8.7:** fixed `isZero` in `adapters/openai-list.ts` — now handles zero price strings like `"0.000000"` (previously only `"0"` and `"0.0"`). OrcaRouter models with `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free) now pass the `request-zero` free filter and appear in `/model`.
 - **1.8.6:** fixed `profiles/orcarouter.json` — corrected `baseUrl` and `catalog.endpoint` from `https://orcarouter.ai` to `https://api.orcarouter.ai`; OrcaRouter API lives at `api.orcarouter.ai` (web site returns HTML 404 for API paths). This was the cause of 404 errors on `/v1/chat/completions` calls.

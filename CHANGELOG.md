@@ -2,6 +2,17 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.9.0] — unreleased
+
+### Fixed
+- `lib/engine.ts`: `toProviderModel()` now treats `maxTokens === 0` as missing (was silently passed through as zero, causing Pi to truncate responses immediately). Added `resolveMaxTokens()` with priority: provider value > manual override (`lib/max-tokens-overrides.ts`) > 8192 fallback. Models with an estimated (non-provider) limit carry the flag `maxTokensEstimated: true` so they can be identified in `/live status` and added to overrides with verified data.
+- `adapters/openai-list.ts`: added fallback to `top_provider.max_completion_tokens` when the top-level `max_completion_tokens` field is absent (OpenRouter `/v1/models` reports the limit only under `top_provider`). All OpenRouter `:free` models previously fell through to the 8192 fallback; now they carry the real provider value.
+
+### Added
+- `lib/max-tokens-overrides.ts`: new manual override file (`providerId/modelId` → `maxTokens`) for models whose provider API omits the max output token limit (JS-rendered docs, missing field in `/v1/models`, …). Pre-filled with verified values from modelgrep API max_output [158]: Cline nemotron-3.5-super-vl (4096 estimate), Kilo nemotron-3.5-super-vl:free (131072), NIM nemotron-3.5-super-vl:free (131072), NIM nemotron-3.5-lightning:free (65536), NIM nemotron-3-ultra-550b-a55b:free (65536), NIM nemotron-3-nano-omni-30b-a3b-reasoning:free (65536), Pollinations liquid/lfm-3-1.7b:free (8192), Pollinations recursive/flint-v1.1:free (235929), Pollinations scaledown/toolcall:free (900000), Pollinations z-ai/glm-5.3:free (943718), OpenRouter prime-intellect/intellect-4:free (131072). Pollinations openai/gpt-* entries remain unverified estimates (8192) since Pollinations API returns null.
+- `lib/reasoning.test.ts`: 7 new tests covering `maxTokens` fallback, `maxTokens=0` handling, manual override priority, and provider-value-over-override.
+
+
 ## [1.8.7] — unreleased
 
 ### Fixed

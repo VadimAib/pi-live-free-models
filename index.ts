@@ -189,6 +189,37 @@ export default async function (pi: ExtensionAPI) {
     if (cleaned) await saveOverlay(overlay);
   }
 
+  // Очистка catalog-snapshot от провайдеров, которых больше нет в профилях.
+  // Предотвращает попадание "зомби"-моделей из старых версий в /model после
+  // обновления расширения (например, nararouter/teamorouter/freerouter после
+  // удаления их профилей). Оставляем только каналы и модели актуальных
+  // providerId и profile.id.
+  if (snapshot) {
+    const knownProviderIds = new Set(profiles.map((p) => p.providerId));
+    const knownProfileIds = new Set(profiles.map((p) => p.id));
+    let cleaned = false;
+    if (snapshot.providers) {
+      for (const id of Object.keys(snapshot.providers)) {
+        if (!knownProviderIds.has(id)) {
+          delete snapshot.providers[id];
+          cleaned = true;
+        }
+      }
+    }
+    if (snapshot.channels) {
+      for (const id of Object.keys(snapshot.channels)) {
+        if (!knownProviderIds.has(id) && !knownProfileIds.has(id)) {
+          delete snapshot.channels[id];
+          cleaned = true;
+        }
+      }
+    }
+    if (cleaned) {
+      console.error(`pi-live-free-models: cleaned legacy providers from catalog-snapshot`);
+      await saveSnapshot(snapshot);
+    }
+  }
+
   const engine = new Engine(profiles, snapshot, overlay, adapters);
   engine.quota = quota;
 

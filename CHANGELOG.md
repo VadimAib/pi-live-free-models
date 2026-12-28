@@ -2,6 +2,11 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.10.4] — unreleased
+
+### Fixed
+- `index.ts`: startup cleanup of `catalog-snapshot.json` — removes `providers` and `channels` entries for providers no longer present in the active profiles (e.g. `nararouter`, `teamorouter`, `freerouter` after their profiles were deleted). Prevents "zombie" models from old versions appearing in `/model` after an extension update.
+
 ## [1.10.3] — unreleased
 
 ### Changed

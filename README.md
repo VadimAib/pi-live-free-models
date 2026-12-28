@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Version:** 1.10.3
+**Version:** 1.10.4
 
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
@@ -279,6 +279,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.10.4:** Startup cleanup of `catalog-snapshot.json` — removes `providers` and `channels` entries for providers no longer present in the active profiles (e.g. `nararouter`, `teamorouter`, `freerouter`). Prevents "zombie" models from old versions appearing in `/model` after an extension update.
 - **1.10.3:** OrcaRouter ships enabled by default (`optIn` removed). Agnes `catalog.auth` → `"bearer"` (empty catalog instead of HTTP 401 without key). `/live refresh` re-registers providers after sync so updated snapshot appears in `/model` without `/reload`. Startup overlay cleanup removes legacy `overlay.providers` entries for profiles no longer in code (e.g. `freerouter`, `nararouter`, `teamorouter`).
 - **1.10.2:** Removed `/live provider <id> on|off` command — PI reliably carries only two words, so the 3–4 word form was unreliable. Kept PI-safe two-word forms `/provider-on <id>` and `/provider-off <id>` (both share `setProviderState()`). Added `modelsFor()` guard in `lib/engine.ts` so disabled providers never serve models even if Pi holds a stale registration. Engine now stores profiles for enabled-state lookup (`profilesForLookup`).
 - **1.10.0:** Added `profiles/deepseek.json` — DeepSeek API (`api.deepseek.com/v1`), free tier 5M tokens for new users, no card required until grant is used [44]. Cline, Gemini, NVIDIA NIM flipped to opt-in (`optIn: true`) — Cline API calls return HTTP 403 "only available via Cline product surfaces" [138][141]; Gemini/NIM require API keys.

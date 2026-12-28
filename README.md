@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Version:** 1.10.0
+**Version:** 1.10.2
 
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
@@ -98,10 +98,8 @@ Commands (all `notify`-only, print/json-safe):
 | `/live images on|off|status` | reveal/hide image/video-generation-only models (hidden by default; persisted in overlay) |
 | `/live provider` | list all providers with their effective enabled state |
 | `/live provider <id>` | show effective enabled state of one provider (`on` / `off` / opt-in / globally disabled) |
-| `/live provider <id> on|off` | enable/disable a single provider (persisted in overlay, immediate re-register + stale sync so the catalog is primed) |
-| `/provider-on <id>` | PI-safe two-word form: enable a single provider (works when PI's input truncates past two words) |
-| `/provider-off <id>` | PI-safe two-word form: disable a single provider (works when PI's input truncates past two words) |
-| `/live provider` (no args) | list all providers with their effective enabled state |
+| `/provider-on <id>` | PI-safe two-word form: enable a single provider (persisted in overlay, immediate re-register + stale sync so the catalog is primed; works when PI's input truncates past two words) |
+| `/provider-off <id>` | PI-safe two-word form: disable a single provider (persisted in overlay, immediate re-register; works when PI's input truncates past two words) |
 
 ### Уведомления о новых моделях
 
@@ -125,10 +123,7 @@ If you don't have an API key for a particular provider (or simply don't want its
 
 This is independent of `/live off|on` (which toggles *all* providers at once) and of the per-provider G2 opt-in logic. A provider disabled via `/live provider <id> off` is unregistered immediately and its models disappear from `/model`.
 
-> **Ограничение ввода PI:** интерактивный ввод команд в PI надёжно передаёт только первые два слова, поэтому `/live provider <id> on|off` (3–4 слова) при подтверждении может быть искажён хостом (второе слово заменяется кандидатом автодополнения, например `/live on` / `/live off` / `/live <id>`). Если `/live provider <id> on|off` не доходит, используйте двухсловные команды, которые PI передаёт без искажений:
-> - `/provider-on <id>` — включить одного провайдера
-> - `/provider-off <id>` — выключить одного провайдера
-> Обе сохраняют состояние в overlay и immédiatement перерегистрируют провайдера; `/provider-on <id>` также прогревает каталог через stale-синк. Автодополнение подсказывает id провайдеров.
+> **PI-safe forms:** PI reliably carries only the first two words of a command, so enable/disable a single provider via the two-word top-level commands `/provider-on <id>` and `/provider-off <id>` (command + id = exactly two words). They persist state in overlay, immediately re-register the provider, and `/provider-on <id>` also primes the catalog via a stale sync. Both share `setProviderState()` — identical effect to the removed `/live provider <id> on|off` branch. Autocompletion offers provider ids.
 
 Image/video-generation-only models (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling and similar) are **hidden from `/model` by default** — Pi is used for text generation, not image/video. Run `/live images on` to reveal them, `/live images off` to hide again, `/live images status` to see how many are hidden.
 
@@ -284,6 +279,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.10.2:** Removed `/live provider <id> on|off` command — PI reliably carries only two words, so the 3–4 word form was unreliable. Kept PI-safe two-word forms `/provider-on <id>` and `/provider-off <id>` (both share `setProviderState()`). Added `modelsFor()` guard in `lib/engine.ts` so disabled providers never serve models even if Pi holds a stale registration. Engine now stores profiles for enabled-state lookup (`profilesForLookup`).
 - **1.10.0:** Added `profiles/deepseek.json` — DeepSeek API (`api.deepseek.com/v1`), free tier 5M tokens for new users, no card required until grant is used [44]. Cline, Gemini, NVIDIA NIM flipped to opt-in (`optIn: true`) — Cline API calls return HTTP 403 "only available via Cline product surfaces" [138][141]; Gemini/NIM require API keys.
 - **1.9.0:** Fixed "Response was truncated before completion" error — `lib/engine.ts` `toProviderModel()` now treats `maxTokens === 0` as missing and added `resolveMaxTokens()` with priority: provider value > manual override (`lib/max-tokens-overrides.ts`) > 8192 fallback. `adapters/openai-list.ts` now falls back to `top_provider.max_completion_tokens` for OpenRouter models. Added `lib/max-tokens-overrides.ts` with verified `maxTokens` values from modelgrep API [158] for Cline, Kilo, NIM, Pollinations and OpenRouter models.
 - **1.8.10:** D16 revised — confirmed thinking capability now defaults to `level: "medium"` instead of `undefined` across all adapters (Kilo/OpenAI-list, Groq docs, Agnes docs, Gemini docs, OpenCode models-dev, B-channel/modelgrep). Added `lib/reasoning-overrides.ts` — static manual per-model overrides (`providerId/modelId` → level) that take highest priority. Nemotron 3.5 Super VL (Kilo and Cline) hardcoded to `medium` based on NVIDIA Model Card confirmation (`enable_thinking=True/False`). Models below `reasoningMinLevel` filter are still hidden; models with unknown level remain hidden when filter is active.

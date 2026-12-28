@@ -2,6 +2,14 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.10.2] — unreleased
+
+### Removed
+- `/live provider <id> on|off` command — PI reliably carries only two words, so the 3–4 word form was mangled by the host. Kept PI-safe two-word forms `/provider-on <id>` and `/provider-off <id>` (both share `setProviderState()`).
+
+### Fixed
+- `lib/engine.ts`: `modelsFor()` now returns `[]` for providers disabled in the overlay, so a disabled provider never serves models even if Pi holds a stale registration or snapshot. Engine stores profiles (`profilesForLookup`) for enabled-state lookup.
+
 ## [1.10.1] — unreleased
 
 ### Added

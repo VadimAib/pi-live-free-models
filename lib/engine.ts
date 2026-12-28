@@ -377,6 +377,8 @@ export interface SyncResult {
 
 export class Engine {
   private snapshot: CatalogSnapshot;
+  /** profiles kept for enabled-state lookup in modelsFor() */
+  readonly profilesForLookup: Profile[];
   /** live quota observations (D10/D7); persisted via saveQuotaState */
   quota: QuotaState;
   readonly overlay: Overlay;
@@ -384,7 +386,7 @@ export class Engine {
   private throttle?: Throttle;
 
   constructor(profiles: Profile[], snapshot: CatalogSnapshot | undefined, overlay: Overlay, adapters: AdapterMap) {
-    void profiles;
+    this.profilesForLookup = profiles;
     this.snapshot = snapshot ?? {
       schemaVersion: SCHEMA_VERSION,
       fetchedAt: new Date(0).toISOString(),
@@ -455,6 +457,11 @@ export class Engine {
    *  filtered out when the overlay sets it (D16). The full list stays in
    *  the snapshot. */
   modelsFor(providerId: string): ProviderModelEntry[] {
+    // Extra guard: if the provider is disabled in the overlay, never serve
+    // its models even if Pi still holds a stale registration or snapshot.
+    const profile = this.profilesForLookup?.find((p) => p.providerId === providerId);
+    if (profile && !this.providerEnabled(profile)) return [];
+
     let all = this.snapshot.providers[providerId] ?? [];
     if (this.overlay.showImageVideoModels) {
       // keep all, but still apply reasoning filter below

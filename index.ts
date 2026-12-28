@@ -483,7 +483,7 @@ export default async function (pi: ExtensionAPI) {
     description: "pi-live-free-models: /live refresh|status|off|on|images|provider (D12)",
     getArgumentCompletions: (prefix: string) => {
       const parts = (prefix ?? "").trim().split(/\s+/).filter(Boolean);
-      const top = ["refresh", "status", "off", "on", "images", "provider"];
+      const top = ["refresh", "status", "off", "on", "images"];
       if (parts.length === 0) return top.map((v) => ({ value: v, label: v }));
       if (parts[0] === "images") {
         if (parts.length === 1) return []; // "images" complete — need a space before on/off/status
@@ -491,25 +491,7 @@ export default async function (pi: ExtensionAPI) {
           .filter((a) => a.startsWith((parts[1] ?? "").toLowerCase()))
           .map((v) => ({ value: v, label: v }));
       }
-      if (parts[0] === "provider") {
-        if (parts.length === 1) return []; // "provider" complete — need a space before id/status
-        if (parts.length === 2) {
-          const prefix = parts[1];
-          const ids = profiles
-            .map((p) => p.providerId)
-            .filter((v) => v.startsWith(prefix))
-            .map((v) => ({ value: v, label: v }));
-          // "status" without an id lists all providers (mirrors the handler)
-          const status = "status".startsWith(prefix.toLowerCase())
-            ? [{ value: "status", label: "status" }]
-            : [];
-          return [...ids, ...status];
-        }
-        // parts.length >= 3: after provider <id>, offer actions
-        return ["on", "off", "status"]
-          .filter((a) => a.startsWith((parts[2] ?? "").toLowerCase()))
-          .map((v) => ({ value: v, label: v }));
-      }
+
       return top
         .filter((a) => a.startsWith(parts[0]!))
         .map((v) => ({ value: v, label: v }));
@@ -521,7 +503,7 @@ export default async function (pi: ExtensionAPI) {
       switch (sub) {
         case "":
         case "help":
-          ctx.ui.notify("usage: /live refresh|status|off|on|images|provider", "info");
+          ctx.ui.notify("usage: /live refresh|status|off|on|images", "info");
           return;
         case "refresh": {
           const notify = ctx.ui.notify.bind(ctx.ui);
@@ -611,55 +593,9 @@ export default async function (pi: ExtensionAPI) {
           }
           return;
         }
-        case "provider": {
-          const notify = ctx.ui.notify.bind(ctx.ui);
-          const rest = (args ?? "").replace(/^provider\s*/i, "").trim();
-          const parts = rest.split(/\s+/).filter(Boolean);
-          // case-insensitive; `status` as the first token lists all providers (P5)
-          const target = (parts[0] ?? "").toLowerCase();
-          const action = (parts[1] ?? "").toLowerCase();
-          if (!target || (target === "status" && !action)) {
-            // list every provider with its effective enabled state
-            const lines = profiles.map((p) => {
-              const per = overlay.providers?.[p.id];
-              let state: string;
-              if (!isOn()) state = "disabled globally (/live off)";
-              else if (p.optIn && per?.enabled !== true) state = "off";
-              else state = "on";
-              return `  ${p.providerId} (${p.id}): ${state}`;
-            });
-            notify(`pi-live-free-models providers:\n${lines.join("\n")}`, "info");
-            return;
-          }
-          const p = profiles.find((x) => x.providerId === target || x.id === target);
-          if (!p) {
-            ctx.ui.notify(`pi-live-free-models: unknown provider "${target}" - run /live provider to list`, "error");
-            return;
-          }
-          overlay.providers ??= {};
-          overlay.providers[p.id] ??= {};
-          if (!action || action === "status") {
-            const per = overlay.providers[p.id];
-            let state: string;
-            if (!isOn()) state = "disabled globally (/live off)";
-            else if (p.optIn && per?.enabled === false) state = "off";
-            else state = "on";
-            ctx.ui.notify(`pi-live-free-models: ${p.providerId} is ${state}`, "info");
-            return;
-          }
-          if (action === "on" || action === "enable") {
-            await setProviderState(p, true, { model: ctx.model, signal: ctx.signal, ui: ctx.ui });
-            return;
-          }
-          if (action === "off" || action === "disable") {
-            await setProviderState(p, false, { model: ctx.model, signal: ctx.signal, ui: ctx.ui });
-            return;
-          }
-          ctx.ui.notify(`pi-live-free-models: usage: /live provider <id> on|off|status`, "error");
-          return;
-        }
+
         default:
-          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on|images|provider`, "error");
+          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on|images`, "error");
       }
     },
   });

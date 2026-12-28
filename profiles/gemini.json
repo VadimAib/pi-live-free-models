@@ -4,6 +4,7 @@
   "name": "Google Gemini (AI Studio)",
   "role": "register",
   "tiers": ["G1"],
+  "optIn": true,
   "api": "google-generative-ai",
   "baseUrl": "https://generativelanguage.googleapis.com",
   "credential": { "env": "GOOGLE_API_KEY", "authJson": "google", "optional": false },

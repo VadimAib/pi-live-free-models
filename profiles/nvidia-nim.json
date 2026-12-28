@@ -4,6 +4,7 @@
   "name": "NVIDIA NIM",
   "role": "register",
   "tiers": ["G1"],
+  "optIn": true,
   "api": "openai-completions",
   "baseUrl": "https://integrate.api.nvidia.com/v1",
   "credential": { "env": "NV_API_KEY", "authJson": "nvidia", "optional": false },

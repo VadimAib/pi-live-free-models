@@ -1,0 +1,25 @@
+{
+  "id": "deepseek",
+  "providerId": "free-deepseek",
+  "name": "DeepSeek",
+  "role": "register",
+  "tiers": ["G1"],
+  "api": "openai-completions",
+  "baseUrl": "https://api.deepseek.com/v1",
+  "credential": { "env": "DEEPSEEK_API_KEY", "authJson": "deepseek", "optional": false },
+  "catalog": {
+    "adapter": "openai-list",
+    "endpoint": "https://api.deepseek.com/v1/models",
+    "auth": "bearer",
+    "maxStalenessHours": 24
+  },
+  "freeFilter": { "mode": "native" },
+  "freeSignals": ["price-zero", "suffix:free"],
+  "quotas": [
+    { "class": "none", "note": "5M free tokens for new users, no card required until grant is used [44]" }
+  ],
+  "preconditions": [
+    { "type": "note", "display": "DeepSeek free tier: 5M tokens for new users; after the grant is used, standard pay-per-token pricing applies [44]" }
+  ],
+  "source": "[44]"
+}

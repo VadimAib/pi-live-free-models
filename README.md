@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Version:** 1.9.0
+**Version:** 1.10.0
 
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
@@ -78,7 +78,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.9.0
+pi install npm:pi-live-free-models@1.10.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -282,6 +282,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.10.0:** Added `profiles/deepseek.json` — DeepSeek API (`api.deepseek.com/v1`), free tier 5M tokens for new users, no card required until grant is used [44]. Cline, Gemini, NVIDIA NIM flipped to opt-in (`optIn: true`) — Cline API calls return HTTP 403 "only available via Cline product surfaces" [138][141]; Gemini/NIM require API keys.
 - **1.9.0:** Fixed "Response was truncated before completion" error — `lib/engine.ts` `toProviderModel()` now treats `maxTokens === 0` as missing and added `resolveMaxTokens()` with priority: provider value > manual override (`lib/max-tokens-overrides.ts`) > 8192 fallback. `adapters/openai-list.ts` now falls back to `top_provider.max_completion_tokens` for OpenRouter models. Added `lib/max-tokens-overrides.ts` with verified `maxTokens` values from modelgrep API [158] for Cline, Kilo, NIM, Pollinations and OpenRouter models.
 - **1.8.10:** D16 revised — confirmed thinking capability now defaults to `level: "medium"` instead of `undefined` across all adapters (Kilo/OpenAI-list, Groq docs, Agnes docs, Gemini docs, OpenCode models-dev, B-channel/modelgrep). Added `lib/reasoning-overrides.ts` — static manual per-model overrides (`providerId/modelId` → level) that take highest priority. Nemotron 3.5 Super VL (Kilo and Cline) hardcoded to `medium` based on NVIDIA Model Card confirmation (`enable_thinking=True/False`). Models below `reasoningMinLevel` filter are still hidden; models with unknown level remain hidden when filter is active.
 - **1.8.7:** fixed `isZero` in `adapters/openai-list.ts` — now handles zero price strings like `"0.000000"` (previously only `"0"` and `"0.0"`). OrcaRouter models with `pricing.request === "0.000000"` (deepseek-v4.1-flash-1214-free, glm-5.3-flash-free) now pass the `request-zero` free filter and appear in `/model`.

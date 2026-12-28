@@ -50,17 +50,6 @@ describe("profiles: RU routers (opt-in, no-key)", () => {
       assert.strictEqual(p.role, "register");
     });
   }
-
-  it("teamorouter.json: opt-in, key-gated (catalog auth=bearer, credential env TEAMO_API_KEY optional)", async () => {
-    const p = await loadProfile("teamorouter.json");
-    assert.strictEqual(p.optIn, true);
-    assert.strictEqual(p.catalog.auth, "bearer");
-    assert.strictEqual(p.credential?.env, "TEAMO_API_KEY");
-    assert.strictEqual(p.credential?.optional, true);
-    assert.strictEqual(p.c1Pending, true);
-    assert.deepStrictEqual(p.tiers, ["G0"]);
-    assert.strictEqual(p.role, "register");
-  });
 });
 
 // ---------------------------------------------------------------- B_CHANNEL_VENDOR_MAP

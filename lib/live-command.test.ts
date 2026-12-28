@@ -68,20 +68,30 @@ after(() => {
 });
 
 describe("/live command handler", () => {
-  it("factory registers default providers AND opt-in ones (opt-in on by default)", () => {
+  it("factory registers default (non-opt-in) providers only", () => {
     assert.ok(registered.includes("free-openrouter"));
-    assert.ok(registered.includes("free-orcarouter")); // opt-in now on by default
-    assert.ok(registered.includes("free-infron"));
-    assert.ok(registered.includes("free-teamorouter"));
+    assert.ok(registered.includes("free-kilo"));
+    assert.ok(registered.includes("free-agnes"));
+    assert.ok(registered.includes("free-groq"));
+    assert.ok(registered.includes("free-pollinations"));
+    // opt-in providers are OFF by default — not registered until enabled
+    assert.ok(!registered.includes("free-orcarouter"));
+    assert.ok(!registered.includes("free-infron"));
+    assert.ok(!registered.includes("free-deepseek"));
+    assert.ok(!registered.includes("free-cline"));
+    assert.ok(!registered.includes("free-gemini"));
+    assert.ok(!registered.includes("free-nim"));
+    assert.ok(!registered.includes("free-opencode"));
   });
 
   it("bare /live provider lists every provider with its effective state", () => {
     const { notes, exec } = run("provider");
     return exec().then(() => {
       const list = notes.find((n) => n.msg.includes("providers:"))?.msg ?? "";
-      for (const id of ["free-openrouter", "free-orcarouter", "free-infron", "free-teamorouter"]) assert.ok(list.includes(id));
-      // opt-in providers are on by default (not "opt-in (off)")
-      assert.match(list, /free-orcarouter \(orcarouter\): on/);
+      for (const id of ["free-openrouter", "free-kilo", "free-agnes", "free-groq", "free-pollinations"]) assert.ok(list.includes(id));
+      // opt-in providers show as "off" in the listing
+      assert.match(list, /free-orcarouter \(orcarouter\): off/);
+      assert.match(list, /free-deepseek \(deepseek\): off/);
     });
   });
 

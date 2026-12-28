@@ -45,6 +45,8 @@ export const B_CHANNEL_VENDOR_MAP: Record<string, string> = {
   google: "free-gemini",
   gemini: "free-gemini",
   "google-gemini": "free-gemini",
+  deepseek: "free-deepseek",
+  "deepseek-ai": "free-deepseek",
 };
 
 // ---------------------------------------------------------------- paths

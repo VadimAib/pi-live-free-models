@@ -28,6 +28,20 @@ export const MAX_TOKENS_OVERRIDES: Record<string, MaxTokensOverride> = {
   },
 
   // ==================================================================
+  // DeepSeek — /v1/models does not report max_completion_tokens [44].
+  // Values from DeepSeek API docs: deepseek-chat and deepseek-reasoner
+  // both have max_output_tokens = 8192.
+  // ==================================================================
+  "free-deepseek/deepseek-chat": {
+    maxTokens: 8192,
+    source: "DeepSeek API docs (deepseek-chat max_output_tokens) [44]",
+  },
+  "free-deepseek/deepseek-reasoner": {
+    maxTokens: 8192,
+    source: "DeepSeek API docs (deepseek-reasoner max_output_tokens) [44]",
+  },
+
+  // ==================================================================
   // Kilo AI Gateway — openai-list adapter reads m.max_completion_tokens,
   // but Kilo /v1/models often omits it for free models.
   // Value confirmed from modelgrep API max_output [158].

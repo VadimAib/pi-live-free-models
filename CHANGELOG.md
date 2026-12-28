@@ -2,6 +2,20 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.10.1] — unreleased
+
+### Added
+- `lib/engine.ts`: `B_CHANNEL_VENDOR_MAP` gains `deepseek` and `deepseek-ai` → `free-deepseek`, so modelgrep B-channel entries from DeepSeek vendor are merged into `free-deepseek` instead of landing under `"unknown"`.
+- `lib/max-tokens-overrides.ts`: `free-deepseek/deepseek-chat` (8192) and `free-deepseek/deepseek-reasoner` (8192) — DeepSeek `/v1/models` omits `max_completion_tokens`, values from DeepSeek API docs [44].
+- `lib/reasoning-overrides.ts`: `free-deepseek/deepseek-reasoner` → level `"high"`, source `reasoning-overrides (manual; DeepSeek-R1 confirmed reasoning)` — DeepSeek API does not report reasoning level in catalog.
+
+### Changed
+- `profiles/deepseek.json`: added `optIn: true` — free grant is one-time 5M tokens, not renewable, so provider ships disabled by default (like Cline/Gemini/NIM).
+- `lib/bchannel.test.ts`: removed test for deleted `teamorouter.json` profile.
+- `lib/live-command.test.ts`: updated expectations — opt-in providers (orcarouter, infron, deepseek, cline, gemini, nim, opencode) are OFF by default and not registered at factory load.
+- `README.md`: added `free-deepseek` to API keys table; updated B_CHANNEL_VENDOR_MAP docs to include `deepseek* -> free-deepseek`.
+- `AGENTS.md`: moved `deepseek` from default to opt-in profile list.
+
 ## [1.10.0] — unreleased
 
 ### Added

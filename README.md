@@ -230,9 +230,10 @@ Pollinations [135], NVIDIA NIM [86], Gemini AI Studio [89].
 **No-key discovery (read-only, not inference):**
 - modelgrep.com `free-modelgrep` — `catalog-only` profile; consumed as the primary B-channel source
   `GET https://modelgrep.com/api/v1/models?free=1` (60 RPM/IP, CORS-open, no key, metadata only).
-  Feeds `free-nim` and `free-gemini` via B_CHANNEL_VENDOR_MAP [158]. The map is closed-world by
-  design: it maps only vendors with a registered free-* provider (`nvidia* -> free-nim`,
-  `google* -> free-gemini`); other feed vendors have no provider to serve them and are dropped.
+  Feeds `free-nim`, `free-gemini`, and `free-deepseek` via B_CHANNEL_VENDOR_MAP [158]. The map is
+  closed-world by design: it maps only vendors with a registered free-* provider
+  (`nvidia* -> free-nim`, `google* -> free-gemini`, `deepseek* -> free-deepseek`); other feed
+  vendors have no provider to serve them and are dropped.
 
 **Inference routers requiring API key (opt-in, disabled by default, `/live on` to enable):**
 - OrcaRouter `free-orcarouter` (orcarouter.ai) — catalog sync works without key, inference requires `ORCAROUTER_API_KEY`. Live check: HTTP 200 catalog without VPN; `POST /v1/chat/completions` returns `Invalid API key` without key. 5 built-in router models without `pricing` field confirmed (`orcarouter/pod`, `orcarouter/free`, `orcarouter/fusion`, `orcarouter/fusion-flash`, `orcarouter/fusion-mini`). Free status inferred from missing `pricing` field — not 100% verified.
@@ -255,6 +256,7 @@ Most providers require an API key set as an environment variable before models c
 | `free-kilo` | `KILO_API_KEY` | optional | works key-free with tighter limits |
 | `free-opencode` | `OPENCODE_API_KEY` | optional | key-free layer exists but free models are gated [143]; **opt-in, off by default** |
 | `free-cline` | — | — | not callable via API — visible in `/model` for discovery, calls return HTTP 403 [138][141] |
+| `free-deepseek` | `DEEPSEEK_API_KEY` | yes | opt-in, one-time 5M free grant, no card until grant used [44] |
 | `free-modelgrep` | — | no | read-only discovery catalog, NO inference [158] |
 | `free-orcarouter` | `ORCAROUTER_API_KEY` | yes (for inference) | catalog sync works without key; inference requires key from orcarouter.ai dashboard; may need VPN from RF [150][165] |
 

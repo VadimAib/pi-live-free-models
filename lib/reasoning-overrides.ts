@@ -16,6 +16,14 @@ export const REASONING_OVERRIDES: Record<string, ReasoningInfo> = {
     maxTokens: undefined,
     source: "reasoning-overrides (manual)",
   },
+  // DeepSeek deepseek-reasoner — confirmed reasoning model (DeepSeek-R1),
+  // but DeepSeek /v1/models does not report reasoning_effort or similar field.
+  "free-deepseek/deepseek-reasoner": {
+    level: "high",
+    maxTokens: undefined,
+    source: "reasoning-overrides (manual; DeepSeek-R1 confirmed reasoning)",
+  },
+
   // Cline nemotron-3.5-super-vl — тот же модель, но Cline API не возвращает
   // никаких полей мышления (только id, name, description, tags).
   "free-cline/cline-free/nemotron-3.5-super-vl": {

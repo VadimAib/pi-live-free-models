@@ -624,7 +624,7 @@ export default async function (pi: ExtensionAPI) {
               const per = overlay.providers?.[p.id];
               let state: string;
               if (!isOn()) state = "disabled globally (/live off)";
-              else if (p.optIn && per?.enabled === false) state = "off";
+              else if (p.optIn && per?.enabled !== true) state = "off";
               else state = "on";
               return `  ${p.providerId} (${p.id}): ${state}`;
             });

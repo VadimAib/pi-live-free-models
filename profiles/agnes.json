@@ -10,7 +10,7 @@
   "catalog": {
     "adapter": "agnes-model-docs",
     "endpoint": "https://apihub.agnes-ai.com/v1/models",
-    "auth": "none",
+    "auth": "bearer",
     "maxStalenessHours": 4,
     "extra": {
       "modelDocs": [

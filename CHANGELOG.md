@@ -2,6 +2,17 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.10.3] — unreleased
+
+### Changed
+- `profiles/orcarouter.json`: removed `optIn: true` — OrcaRouter ships enabled by default (was opt-in, off by default). Catalog sync works without key; inference still requires `ORCAROUTER_API_KEY`.
+- `profiles/agnes.json`: `catalog.auth` changed from `"none"` to `"bearer"` — Agnes catalog sync now sends `AGNES_API_KEY` when configured; without a key it returns an empty catalog instead of HTTP 401.
+- `index.ts`: `/live refresh` now calls `reRegister()` after sync so the updated snapshot (incl. B-channel merges) is served immediately in `/model` without requiring `/reload`.
+- `index.ts`: startup overlay cleanup — `overlay.providers` entries for profiles no longer present in the code (e.g. `freerouter`, `nararouter`, `teamorouter`) are automatically removed on load, preventing legacy user settings from conflicting with the current provider set.
+
+### Fixed
+- `lib/types.ts`: `showImageVideoModels` stays `false` by default — image/video-generation-only models hidden from `/model` unless explicitly revealed with `/live images on`.
+
 ## [1.10.2] — unreleased
 
 ### Removed

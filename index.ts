@@ -169,6 +169,26 @@ export default async function (pi: ExtensionAPI) {
   const overlay = await loadOverlay();
   const snapshot = await loadSnapshot();
   const quota = await loadQuotaState();
+
+  // Очистка overlay от провайдеров, которых больше нет в профилях.
+  // Предотвращает конфликты legacy настроек (например, freerouter/nararouter/teamorouter
+  // после удаления их профилей) и гарантирует, что пользовательские настройки
+  // применяются только к актуальным провайдерам.
+  const knownProviderIds = new Set(profiles.map((p) => p.id));
+  if (overlay.providers) {
+    let cleaned = false;
+    for (const id of Object.keys(overlay.providers)) {
+      if (!knownProviderIds.has(id)) {
+        delete overlay.providers[id];
+        cleaned = true;
+      }
+    }
+    if (cleaned && Object.keys(overlay.providers).length === 0) {
+      delete overlay.providers;
+    }
+    if (cleaned) await saveOverlay(overlay);
+  }
+
   const engine = new Engine(profiles, snapshot, overlay, adapters);
   engine.quota = quota;
 
@@ -511,9 +531,13 @@ export default async function (pi: ExtensionAPI) {
           const results = await syncAll(ctx.signal);
           const modelsAfter = countSnapshotModels();
           const added = modelsAfter - modelsBefore;
+          // Pi caches provider models at registration time; re-register so the
+          // updated snapshot (incl. B-channel merges) is served immediately
+          // without requiring the user to run /reload.
+          reRegister();
           const lines = results.map((r) => `${r.channel} ${r.ok ? "ok" : "FAIL"} ${r.models} free ${r.error ?? ""}`.trim());
-          const suffix = added > 0 ? `\n+${added} новых моделей — выполните /reload, чтобы они появились в /model` : "";
-          notify(`pi-live-free-models: ${results.filter((r) => r.ok).length}/${results.length} channels ok\n${lines.join("\n")}${suffix}`, "info");
+          const suffix = added > 0 ? `\n+${added} новых модели — они уже в /model` : "";
+          notify(`pi-live-free-models: ${results.filter((r) => r.ok).length}/${results.length} каналов ok\n${lines.join("\n")}${suffix}`, "info");
           return;
         }
         case "status": {

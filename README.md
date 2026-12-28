@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Version:** 1.10.2
+**Version:** 1.10.3
 
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
@@ -279,6 +279,7 @@ unverified-tier line for OpenCode.
 
 ## Recent changes
 
+- **1.10.3:** OrcaRouter ships enabled by default (`optIn` removed). Agnes `catalog.auth` → `"bearer"` (empty catalog instead of HTTP 401 without key). `/live refresh` re-registers providers after sync so updated snapshot appears in `/model` without `/reload`. Startup overlay cleanup removes legacy `overlay.providers` entries for profiles no longer in code (e.g. `freerouter`, `nararouter`, `teamorouter`).
 - **1.10.2:** Removed `/live provider <id> on|off` command — PI reliably carries only two words, so the 3–4 word form was unreliable. Kept PI-safe two-word forms `/provider-on <id>` and `/provider-off <id>` (both share `setProviderState()`). Added `modelsFor()` guard in `lib/engine.ts` so disabled providers never serve models even if Pi holds a stale registration. Engine now stores profiles for enabled-state lookup (`profilesForLookup`).
 - **1.10.0:** Added `profiles/deepseek.json` — DeepSeek API (`api.deepseek.com/v1`), free tier 5M tokens for new users, no card required until grant is used [44]. Cline, Gemini, NVIDIA NIM flipped to opt-in (`optIn: true`) — Cline API calls return HTTP 403 "only available via Cline product surfaces" [138][141]; Gemini/NIM require API keys.
 - **1.9.0:** Fixed "Response was truncated before completion" error — `lib/engine.ts` `toProviderModel()` now treats `maxTokens === 0` as missing and added `resolveMaxTokens()` with priority: provider value > manual override (`lib/max-tokens-overrides.ts`) > 8192 fallback. `adapters/openai-list.ts` now falls back to `top_provider.max_completion_tokens` for OpenRouter models. Added `lib/max-tokens-overrides.ts` with verified `maxTokens` values from modelgrep API [158] for Cline, Kilo, NIM, Pollinations and OpenRouter models.

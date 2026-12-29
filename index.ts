@@ -23,7 +23,7 @@ import {
   saveQuotaState,
   saveSnapshot,
   syncBChannel,
-  isImageVideoOnly,
+  isNonChatOnly,
   type SyncResult,
 } from "./lib/engine.ts";
 import type { Overlay, Profile, ProviderModelEntry } from "./lib/types.ts";
@@ -170,10 +170,10 @@ export default async function (pi: ExtensionAPI) {
   const snapshot = await loadSnapshot();
   const quota = await loadQuotaState();
 
-  // Очистка overlay от провайдеров, которых больше нет в профилях.
-  // Предотвращает конфликты legacy настроек (например, freerouter/nararouter/teamorouter
-  // после удаления их профилей) и гарантирует, что пользовательские настройки
-  // применяются только к актуальным провайдерам.
+  // Clean overlay of providers no longer in profiles.
+  // Prevents conflicts with legacy settings (e.g. freerouter/nararouter/teamorouter
+  // after their profiles were deleted) and ensures user settings apply only
+  // to current providers.
   const knownProviderIds = new Set(profiles.map((p) => p.id));
   if (overlay.providers) {
     let cleaned = false;
@@ -189,11 +189,11 @@ export default async function (pi: ExtensionAPI) {
     if (cleaned) await saveOverlay(overlay);
   }
 
-  // Очистка catalog-snapshot от провайдеров, которых больше нет в профилях.
-  // Предотвращает попадание "зомби"-моделей из старых версий в /model после
-  // обновления расширения (например, nararouter/teamorouter/freerouter после
-  // удаления их профилей). Оставляем только каналы и модели актуальных
-  // providerId и profile.id.
+  // Clean catalog-snapshot of providers no longer in profiles.
+  // Prevents "zombie" models from old versions appearing in /model after
+  // extension update (e.g. nararouter/teamorouter/freerouter after their
+  // profiles were deleted). Keeps only channels and models for current
+  // providerId and profile.id.
   if (snapshot) {
     const knownProviderIds = new Set(profiles.map((p) => p.providerId));
     const knownProfileIds = new Set(profiles.map((p) => p.id));
@@ -354,10 +354,16 @@ export default async function (pi: ExtensionAPI) {
     // B channel (D4): modelgrep -> freellm -> freellms mutual fallbacks [80][81][82]
     try {
       const b = await syncBChannel(signal, engine.snapshotForWrite().channels);
+      let unmapped = 0;
       for (const [vendor, entries] of Object.entries(b.providers)) {
         const target = B_CHANNEL_VENDOR_MAP[vendor.toLowerCase()];
-        if (target) engine.mergeExternal(target, entries, b.channels["modelgrep"]?.at ?? new Date().toISOString());
+        if (target) {
+          engine.mergeExternal(target, entries, b.channels["modelgrep"]?.at ?? new Date().toISOString());
+        } else {
+          unmapped += entries.length;
+        }
       }
+      engine.setUnmappedBChannelModels(unmapped);
       engine.mergeBChannelChannels(b.channels);
       await saveSnapshot(engine.snapshotForWrite());
     } catch (err) {
@@ -430,10 +436,16 @@ export default async function (pi: ExtensionAPI) {
         // B channel primed at startup (modelgrep -> NIM/Gemini [80][81][82])
         try {
           const b = await syncBChannel(signal_, engine.snapshotForWrite().channels);
+          let unmapped = 0;
           for (const [vendor, entries] of Object.entries(b.providers)) {
             const target = B_CHANNEL_VENDOR_MAP[vendor.toLowerCase()];
-            if (target) engine.mergeExternal(target, entries, b.channels["modelgrep"]?.at ?? new Date().toISOString());
+            if (target) {
+              engine.mergeExternal(target, entries, b.channels["modelgrep"]?.at ?? new Date().toISOString());
+            } else {
+              unmapped += entries.length;
+            }
           }
+          engine.setUnmappedBChannelModels(unmapped);
           engine.mergeBChannelChannels(b.channels);
           bOk = Object.values(b.channels).filter((c) => c.ok).length;
         } catch (err) {
@@ -468,7 +480,7 @@ export default async function (pi: ExtensionAPI) {
       if (warmupAddedModels) {
         warmupAddedModels = false;
         notify(
-          "pi-live-free-models: в каталог появились новые бесплатные модели — выполните /reload, чтобы они отобразились в /model",
+          "pi-live-free-models: new free models appeared in the catalog — run /reload for them to show in /model",
           "info",
         );
       } else {
@@ -534,10 +546,16 @@ export default async function (pi: ExtensionAPI) {
     description: "pi-live-free-models: /live refresh|status|off|on|images|provider (D12)",
     getArgumentCompletions: (prefix: string) => {
       const parts = (prefix ?? "").trim().split(/\s+/).filter(Boolean);
-      const top = ["refresh", "status", "off", "on", "images"];
+      const top = ["refresh", "status", "off", "on", "images", "context-window"];
       if (parts.length === 0) return top.map((v) => ({ value: v, label: v }));
       if (parts[0] === "images") {
         if (parts.length === 1) return []; // "images" complete — need a space before on/off/status
+        return ["on", "off", "status"]
+          .filter((a) => a.startsWith((parts[1] ?? "").toLowerCase()))
+          .map((v) => ({ value: v, label: v }));
+      }
+      if (parts[0] === "context-window") {
+        if (parts.length === 1) return []; // "context-window" complete — need a space before on/off/status
         return ["on", "off", "status"]
           .filter((a) => a.startsWith((parts[1] ?? "").toLowerCase()))
           .map((v) => ({ value: v, label: v }));
@@ -554,7 +572,7 @@ export default async function (pi: ExtensionAPI) {
       switch (sub) {
         case "":
         case "help":
-          ctx.ui.notify("usage: /live refresh|status|off|on|images", "info");
+          ctx.ui.notify("usage: /live refresh|status|off|on|images|context-window|provider", "info");
           return;
         case "refresh": {
           const notify = ctx.ui.notify.bind(ctx.ui);
@@ -567,8 +585,8 @@ export default async function (pi: ExtensionAPI) {
           // without requiring the user to run /reload.
           reRegister();
           const lines = results.map((r) => `${r.channel} ${r.ok ? "ok" : "FAIL"} ${r.models} free ${r.error ?? ""}`.trim());
-          const suffix = added > 0 ? `\n+${added} новых модели — они уже в /model` : "";
-          notify(`pi-live-free-models: ${results.filter((r) => r.ok).length}/${results.length} каналов ok\n${lines.join("\n")}${suffix}`, "info");
+          const suffix = added > 0 ? `\n+${added} new models — they are already in /model` : "";
+          notify(`pi-live-free-models: ${results.filter((r) => r.ok).length}/${results.length} channels ok\n${lines.join("\n")}${suffix}`, "info");
           return;
         }
         case "status": {
@@ -619,7 +637,7 @@ export default async function (pi: ExtensionAPI) {
               overlay.showImageVideoModels = true;
               await saveOverlay(overlay);
               notify(
-                "pi-live-free-models: image/video models revealed — they now appear in /model (persisted in overlay)",
+                "pi-live-free-models: non-chat models (image/video/audio/embedding/moderation/rerank-only) revealed — they now appear in /model (persisted in overlay)",
                 "info",
               );
               return;
@@ -628,7 +646,7 @@ export default async function (pi: ExtensionAPI) {
               overlay.showImageVideoModels = false;
               await saveOverlay(overlay);
               notify(
-                "pi-live-free-models: image/video models hidden from /model by default (persisted in overlay)",
+                "pi-live-free-models: non-chat models hidden from /model by default (persisted in overlay)",
                 "info",
               );
               return;
@@ -636,9 +654,9 @@ export default async function (pi: ExtensionAPI) {
             case "": {
               const providers = engine.snapshotForWrite().providers;
               const all = Object.values(providers).flat();
-              const hidden = all.filter((e) => isImageVideoOnly(e)).length;
+              const hidden = all.filter((e) => isNonChatOnly(e)).length;
               notify(
-                `pi-live-free-models: image/video models ${overlay.showImageVideoModels ? "revealed" : "hidden"} by default; ${hidden} generation-only models hidden / ${all.length} total`,
+                `pi-live-free-models: non-chat models ${overlay.showImageVideoModels ? "revealed" : "hidden"} by default; ${hidden} non-chat models hidden / ${all.length} total`,
                 "info",
               );
               return;
@@ -648,9 +666,56 @@ export default async function (pi: ExtensionAPI) {
           }
           return;
         }
+        case "context-window": {
+          const notify = ctx.ui.notify.bind(ctx.ui);
+          const sub = (args ?? "").replace(/^context-window\s*/i, "").trim().toLowerCase();
+          switch (sub) {
+            case "on":
+            case "show":
+              overlay.minContextWindow = 32768;
+              await saveOverlay(overlay);
+              reRegister();
+              notify(
+                "pi-live-free-models: context-window filter ON — models below 32768 tokens hidden from /model (persisted in overlay)",
+                "info",
+              );
+              return;
+            case "off":
+            case "hide":
+              overlay.minContextWindow = undefined;
+              await saveOverlay(overlay);
+              reRegister();
+              notify(
+                "pi-live-free-models: context-window filter OFF — all models shown in /model (persisted in overlay)",
+                "info",
+              );
+              return;
+            case "status":
+            case "": {
+              const minCtx = overlay.minContextWindow;
+              const providers = engine.snapshotForWrite().providers;
+              const all = Object.values(providers).flat();
+              let hidden = 0;
+              if (minCtx !== undefined) {
+                hidden = all.filter((e) => {
+                  const cw = e.contextWindow;
+                  return cw !== null && cw !== undefined && cw < minCtx;
+                }).length;
+              }
+              notify(
+                `pi-live-free-models: context-window filter ${minCtx !== undefined ? `ON (min ${minCtx})` : "OFF"}; ${hidden} models hidden / ${all.length} total`,
+                "info",
+              );
+              return;
+            }
+            default:
+              ctx.ui.notify(`pi-live-free-models: usage: /live context-window on|off|status`, "error");
+          }
+          return;
+        }
 
         default:
-          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on|images`, "error");
+          ctx.ui.notify(`pi-live-free-models: unknown subcommand "${sub}" - usage: /live refresh|status|off|on|images|context-window|provider`, "error");
       }
     },
   });

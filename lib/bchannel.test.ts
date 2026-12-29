@@ -10,6 +10,7 @@ import {
   syncBChannel,
   toProviderModel,
   isImageVideoOnly,
+  isNonChatOnly,
   type ProviderModelEntry,
 } from "./engine.ts";
 import type { Profile } from "./types.ts";
@@ -296,5 +297,42 @@ describe("toProviderModel D15 output flag", () => {
   it("isImageVideoOnly: id hint still applies when no output modality is reported", () => {
     const entry = toProviderModel({ id: "agnes-video-2.5-flash", name: "A" }, profile);
     assert.strictEqual(isImageVideoOnly(entry), true);
+  });
+
+  // ---------------------------------------------------------------- D17: non-chat modality filtering
+
+  it("isNonChatOnly: audio-only output without text => hidden", () => {
+    const entry = toProviderModel({ id: "tts-model", name: "TTS", output: ["audio"] }, profile);
+    assert.strictEqual(isNonChatOnly(entry), true);
+  });
+
+  it("isNonChatOnly: embedding-only output without text => hidden", () => {
+    const entry = toProviderModel({ id: "embed-model", name: "Embed", output: ["embedding"] }, profile);
+    assert.strictEqual(isNonChatOnly(entry), true);
+  });
+
+  it("isNonChatOnly: moderation-only output without text => hidden", () => {
+    const entry = toProviderModel({ id: "mod-model", name: "Moderation", output: ["moderation"] }, profile);
+    assert.strictEqual(isNonChatOnly(entry), true);
+  });
+
+  it("isNonChatOnly: rerank-only output without text => hidden", () => {
+    const entry = toProviderModel({ id: "rerank-model", name: "Rerank", output: ["rerank"] }, profile);
+    assert.strictEqual(isNonChatOnly(entry), true);
+  });
+
+  it("isNonChatOnly: text+audio output => kept (has text)", () => {
+    const entry = toProviderModel({ id: "multi-modal", name: "Multi", input: ["text"], output: ["text", "audio"] }, profile);
+    assert.strictEqual(isNonChatOnly(entry), false);
+  });
+
+  it("isNonChatOnly: unknown non-text modality without text => hidden (conservative)", () => {
+    const entry = toProviderModel({ id: "weird-model", name: "Weird", output: ["hologram"] }, profile);
+    assert.strictEqual(isNonChatOnly(entry), true);
+  });
+
+  it("isImageVideoOnly is alias for isNonChatOnly", () => {
+    const entry = toProviderModel({ id: "embed-model", name: "Embed", output: ["embedding"] }, profile);
+    assert.strictEqual(isImageVideoOnly(entry), isNonChatOnly(entry));
   });
 });

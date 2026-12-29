@@ -2,12 +2,12 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Version:** 1.10.4
+**Version:** 1.11.0
 
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
 
-**Decisions:** D1–D16.
+**Decisions:** D1–D17.
 **Name:** `pi-live-free-models` (D14; supersedes D12 candidate `pi-models-live`). Command namespace `/live` is unchanged.
 
 ## What it does
@@ -38,8 +38,9 @@ pi-live-free-models/
 │   ├── agnes-model-docs.ts adapter D (Agnes model doc pages: context window from wiki.agnes-ai.com)
 │   ├── gemini-model-docs.ts adapter E (Gemini model doc pages: context window from docs.cloud.google.com)
 │   └── 429-observer.ts   adapter F (empirical-429 observer for Kilo)
-├── profiles/*.json       12 D2 profiles: openrouter, kilo, opencode, agnes, groq,
+├── profiles/*.json       13 D2 profiles: openrouter, kilo, opencode, agnes, groq,
 │                         cline, infron, pollinations, nvidia-nim, gemini,
+│                         deepseek (opt-in — one-time 5M free grant, no recurring free tier [44]),
 │                         modelgrep (catalog-only discovery),
 │                         orcarouter (opt-in)
 └── sources/, 00-overview.md   research notes (git-only; NOT in the npm package —
@@ -78,7 +79,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.10.0
+pi install npm:pi-live-free-models@1.11.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -91,24 +92,25 @@ Commands (all `notify`-only, print/json-safe):
 
 | command | meaning |
 |---|---|
-| `/live refresh` | forced catalog sync of all enabled channels; if new models appear compared to the last on-disk snapshot, reports `+N новых моделей — выполните /reload, чтобы они появились в /model` |
+| `/live refresh` | forced catalog sync of all enabled channels; if new models appear compared to the last on-disk snapshot, reports `+N new models — they are already in /model` |
 | `/live status` | per-provider tier, last sync vs `maxStalenessHours`, D7 quota lines, D16 reasoning level counts per provider |
 | `/live off` | disable all `free-*` providers (persisted in overlay, immediate unregister) |
 | `/live on` | re-enable, re-register, sync (also enables all G2 opt-in providers such as Infron; precondition shown in `/live status`) |
 | `/live images on|off|status` | reveal/hide image/video-generation-only models (hidden by default; persisted in overlay) |
+| `/live context-window on|off|status` | hide models below a context-window threshold from `/model` (default OFF; min 32768 tokens; persisted in overlay) |
 | `/live provider` | list all providers with their effective enabled state |
 | `/live provider <id>` | show effective enabled state of one provider (`on` / `off` / opt-in / globally disabled) |
 | `/provider-on <id>` | PI-safe two-word form: enable a single provider (persisted in overlay, immediate re-register + stale sync so the catalog is primed; works when PI's input truncates past two words) |
 | `/provider-off <id>` | PI-safe two-word form: disable a single provider (persisted in overlay, immediate re-register; works when PI's input truncates past two words) |
 
-### Уведомления о новых моделях
+### New-model notifications
 
-После любого рефреша каталога (`/live refresh` или автоматический startup warm-up при новой сессии) расширение сравнивает число моделей в снимке до и после синка, сверяясь с последним сохранённым `catalog-snapshot.json` на диске. Если после рефреша появились новые модели, выводится уведомление уровня `info`:
+After any catalog refresh (`/live refresh` or automatic startup warm-up at `session_start`), the extension compares the model count in the snapshot before vs after the sync, against the last on-disk `catalog-snapshot.json`. If new models appeared, an `info` notification is emitted:
 
-- при `/live refresh`: `+N новых моделей — выполните /reload, чтобы они появились в /model`
-- при `session_start`: `в каталог появились новые бесплатные модели — выполните /reload, чтобы они отобразились в /model`
+- at `/live refresh`: `+N new models — they are already in /model`
+- at `session_start`: `new free models appeared in the catalog — run /reload for them to show in /model`
 
-Причина: провайдеры регистрируются один раз при загрузке расширения (`registerAll()`), а новый снимок применяется только после `/reload` (перерегистрации провайдеров). Чтобы новые модели стали видны в `/model`, сделайте `/reload` после такого уведомления.
+Reason: providers register once at extension load (`registerAll()`); the new snapshot only takes effect after `/reload` (re-registration). Users must run `/reload` after such a notification for the new models to appear in `/model`.
 
 **Default state:** all `free-*` providers are **enabled by default** after installation — free models appear in `/model` right away, no `/live on` required. `/live off` persists `enabled: false` in the overlay, so the next start respects it until you run `/live on`.
 
@@ -125,7 +127,17 @@ This is independent of `/live off|on` (which toggles *all* providers at once) an
 
 > **PI-safe forms:** PI reliably carries only the first two words of a command, so enable/disable a single provider via the two-word top-level commands `/provider-on <id>` and `/provider-off <id>` (command + id = exactly two words). They persist state in overlay, immediately re-register the provider, and `/provider-on <id>` also primes the catalog via a stale sync. Both share `setProviderState()` — identical effect to the removed `/live provider <id> on|off` branch. Autocompletion offers provider ids.
 
-Image/video-generation-only models (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling and similar) are **hidden from `/model` by default** — Pi is used for text generation, not image/video. Run `/live images on` to reveal them, `/live images off` to hide again, `/live images status` to see how many are hidden.
+Image/video/audio/embedding/moderation/rerank-only models (dall-e, midjourney, stable-diffusion, flux, sora, veo, kling, TTS, embedding, moderation, rerank families and similar) are **hidden from `/model` by default** — Pi is a coding agent and needs text chat, not generation-only models. Detection trusts the adapter-reported `output` modality when present (any non-chat modality without `text` => hidden; reported `text` output is always kept), else falls back to model-id hints. Run `/live images on` to reveal them, `/live images off` to hide again, `/live images status` to see how many are hidden.
+
+### Context-window minimum filter (D17)
+
+Coding agents benefit from long context. Models whose reported context window is below a threshold can be hidden from `/model`:
+
+- `/live context-window on` — sets `minContextWindow: 32768`; models with `contextWindow < 32768` (or `null`/unknown) are hidden from `/model`. Unknown-context models are **not** hidden (the provider simply didn't report).
+- `/live context-window off` — clears the filter; all models shown.
+- `/live context-window status` — shows whether the filter is ON/OFF and how many models are hidden.
+
+Persisted in overlay (`overlay.minContextWindow`), per-provider override via `overlay.providers[].minContextWindow`.
 
 ## Model reasoning levels (D16)
 
@@ -143,13 +155,13 @@ Reasoning levels are defined **only from direct provider signals** — never gue
 
 Some models are confirmed by developers to support thinking even when the provider API is silent (listed in `lib/reasoning-overrides.ts`). These appear with `{ level: "medium", source: "reasoning-overrides (manual)" }`.
 
-Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models below that level from `/model`. Models with unknown level are also hidden when the filter is active. Per-provider override via `overlay.providers[].reasoningMinLevel`.
+Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models **below** that level from `/model`. Models with an **unknown** reasoning level (provider did not report one) are **not** hidden — they are served as-is. Per-provider override via `overlay.providers[].reasoningMinLevel`.
 
 `/live status` shows `[reasoning: N (high: 1, medium: 2, …)]` per provider.
 
 ## Max output tokens (`maxTokens`)
 
-When a provider does not report `max_completion_tokens` / `output_token_limit` / `limit.output` (OpenRouter `/v1/models` omits it, Cline returns no limit fields, JS-rendered docs pages fail to load), Pi fell back to `8192`. A zero or missing limit causes Pi to truncate responses immediately — the "Response was truncated before completion" error. A manual override file `lib/max-tokens-overrides.ts` (`providerId/modelId` → `maxTokens`) takes effect after the provider value but before the 8192 fallback.
+When a provider does not report `max_completion_tokens` / `output_token_limit` / `limit.output` (OpenRouter `/v1/models` omits it, Cline returns no limit fields, JS-rendered docs pages fail to load), Pi fell back to `8192`. A zero or missing limit causes Pi to truncate responses immediately — the "Response was truncated before completion" error. A manual override file `lib/max-tokens-overrides.ts` (`providerId/modelId` → `maxTokens`) takes effect after the provider value but before the fallback. The conservative fallback is now `32768` (raised from `8192` in 1.11.0) — enough for most non-reasoning models; reasoning models should carry an explicit override in `lib/max-tokens-overrides.ts`.
 
 Models with an estimated (non-provider) limit carry the flag `maxTokensEstimated: true` in `/live status` so they can be identified and added to the overrides file with verified data. Current overrides:
 

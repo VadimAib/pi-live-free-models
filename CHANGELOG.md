@@ -2,6 +2,21 @@
 
 All notable changes to `pi-live-free-models` are documented in this file.
 
+## [1.11.0] — unreleased
+
+### Added
+- `lib/engine.ts`: `isNonChatOnly()` replaces `isImageVideoOnly()` — models with output modality `image`/`video`/`audio`/`embedding`/`moderation`/`rerank` and no `text` are hidden from `/model` by default (D15/D17). `isImageVideoOnly()` remains as a backward-compatible alias.
+- `lib/types.ts`: Overlay gains `minContextWindow?: number` (D17) — hides models whose reported `contextWindow` is below the threshold; unknown-context models are not hidden. Per-provider override via `overlay.providers[].minContextWindow`.
+- `lib/engine.ts`: `modelsFor()` applies `minContextWindow` filter; bearer-auth provider without a configured API key shows `[no API key: set <ENV>]` in `/live status`; `unmappedBChannelModels` counter surfaces dropped B-channel vendors in `/live status`.
+- `index.ts`: `/live context-window on|off|status` subcommand (default OFF; `on` sets 32768 tokens); B-channel unmapped model count passed to engine; all user-facing strings translated to English.
+
+### Changed
+- `lib/engine.ts`: `resolveMaxTokens()` conservative fallback raised from `8192` to `32768` to avoid immediate truncation of reasoning-model responses.
+- `lib/engine.ts`: `modelsFor()` no longer hides models with an **unknown** reasoning level when `reasoningMinLevel` is active — only confirmed levels below the threshold are hidden.
+- `lib/types.ts`: `reasoningMinLevel` doc updated — unknown level is served as-is, not hidden.
+- `lib/reasoning-overrides.ts`: comments translated to English.
+- `package.json`: version bump 1.10.4 → 1.11.0.
+
 ## [1.10.4] — unreleased
 
 ### Fixed

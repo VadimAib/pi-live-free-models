@@ -1,16 +1,16 @@
 import type { ReasoningInfo } from "./types.ts";
 
 /**
- * Статический список моделей, у которых мы точно знаем уровень мышления,
- * но провайдер не сообщает его в API.
+ * Static list of models for which we know the exact reasoning level,
+ * but the provider does not report it in the API.
  *
- * Ключ: "providerId/modelId" (например: free-kilo/nvidia/nemotron-3.5-super-vl:free)
- * Поддерживается разработчиками расширения вручную.
+ * Key: "providerId/modelId" (e.g. free-kilo/nvidia/nemotron-3.5-super-vl:free)
+ * Maintained manually by the extension developers.
  */
 export const REASONING_OVERRIDES: Record<string, ReasoningInfo> = {
-  // NVIDIA Nemotron 3.5 Super VL — Model Card подтверждает:
+  // NVIDIA Nemotron 3.5 Super VL — Model Card confirms:
   // "Reasoning Mode: Configurable through the chat template (enable_thinking=True/False)".
-  // Kilo API не шлёт reasoning_effort, только "reasoning" в supported_parameters.
+  // Kilo API does not send reasoning_effort, only "reasoning" in supported_parameters.
   "free-kilo/nvidia/nemotron-3.5-super-vl:free": {
     level: "medium",
     maxTokens: undefined,
@@ -24,8 +24,8 @@ export const REASONING_OVERRIDES: Record<string, ReasoningInfo> = {
     source: "reasoning-overrides (manual; DeepSeek-R1 confirmed reasoning)",
   },
 
-  // Cline nemotron-3.5-super-vl — тот же модель, но Cline API не возвращает
-  // никаких полей мышления (только id, name, description, tags).
+  // Cline nemotron-3.5-super-vl — same model, but Cline API returns no
+  // reasoning fields (only id, name, description, tags).
   "free-cline/cline-free/nemotron-3.5-super-vl": {
     level: "medium",
     maxTokens: undefined,

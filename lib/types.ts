@@ -169,11 +169,15 @@ export interface CatalogSnapshot {
 export interface Overlay {
   schemaVersion: number;
   enabled: boolean;
-  /** D15: reveal image/video-generation-only models in /model (default false) */
+  /** D15/D17: reveal non-chat models (image/video/audio/embedding/moderation/rerank-only) in /model (default false) */
   showImageVideoModels?: boolean;
   /** D16: hide models below this reasoning level in /model (undefined = no filter).
-   *  Models with unknown reasoning level are always hidden when this is set. */
+   *  Models with unknown reasoning level are NOT hidden by this filter (they are
+   *  served as-is; the provider simply did not report a level). */
   reasoningMinLevel?: "low" | "medium" | "high" | "max";
+  /** D17: hide models whose reported context window is below this threshold
+   *  (undefined = no filter). Useful for coding agents that need long context. */
+  minContextWindow?: number;
   providers?: Record<
     string,
     {

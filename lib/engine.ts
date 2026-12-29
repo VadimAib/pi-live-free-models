@@ -271,7 +271,7 @@ export async function httpGet(
 
 const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
-/** Resolve max output tokens: live provider value > manual override (silent provider) > 8192 fallback.
+/** Resolve max output tokens: live provider value > manual override (silent provider) > 32768 fallback.
  * Never returns 0 — a zero limit makes Pi truncate the response immediately. */
 function resolveMaxTokens(h: { maxTokens?: number }, profile: Profile): number {
   // 1. Live provider value — always wins when present and positive.
@@ -281,7 +281,9 @@ function resolveMaxTokens(h: { maxTokens?: number }, profile: Profile): number {
   const override = MAX_TOKENS_OVERRIDES[overrideKey];
   if (override) return override.maxTokens;
   // 3. Conservative fallback to avoid zero-limit truncation.
-  return 8192;
+  // 32768 is enough for most non-reasoning models; reasoning models should
+  // have an explicit override in max-tokens-overrides.ts.
+  return 32768;
 }
 
 export function toProviderModel(h: {
@@ -301,9 +303,9 @@ export function toProviderModel(h: {
   const flags: Record<string, unknown> = { ...(h.flags ?? {}) };
   if (h.output) flags.output = h.output;
 
-  // Приоритет уровней мышления:
-  // 1. Ручной оверрайд (разработчик подтвердил уровень для конкретной модели)
-  // 2. Сигнал от провайдера (уже распознан адаптером, может быть medium/undefined/none)
+  // Reasoning priority:
+  // 1. Manual override (developer confirmed level for this specific model)
+  // 2. Provider signal (already parsed by the adapter; may be medium/undefined/none)
   const overrideKey = `${profile.providerId}/${h.id}`;
   const override = REASONING_OVERRIDES[overrideKey];
   const finalReasoning = override ?? h.reasoning;
@@ -320,7 +322,7 @@ export function toProviderModel(h: {
     // fallback prevents the "Response was truncated before completion"
     // error for providers that omit max_completion_tokens (e.g. orcarouter
     // free models report pricing.request=0 but no max_completion_tokens).
-    // Order: live provider value > manual override (silent provider) > 8192 fallback.
+    // Order: live provider value > manual override (silent provider) > 32768 fallback.
     maxTokens: resolveMaxTokens(h, profile),
     reasoning: finalReasoning,
     flags: {
@@ -331,8 +333,14 @@ export function toProviderModel(h: {
   };
 }
 
-/** D15: image/video-generation-only model families (id-based fallback hint). */
-const IMAGE_VIDEO_ID_HINTS = /dall.e|midjourney|stable.?diffusion|flux|imagen|ideogram|recraft|sora|runway|pika|luma|kling|hailuo|veo|gen-?[12]|text.to.image|text.to.video|t2i|t2v|image.gen|video.gen|\bvideo\b|\bimage\b/;
+/** Modalities that mean the model is NOT a general text-chat model.
+ * When output contains only these (and not "text"), the model is hidden
+ * from /model by default (D15/D17). */
+const NON_CHAT_MODALITIES = new Set(["image", "video", "audio", "embedding", "moderation", "rerank"]);
+
+/** D15/D17: id-based fallback hint for generation-only models (when the
+ *  adapter does not report output modality). */
+const GENERATION_ONLY_ID_HINTS = /dall.e|midjourney|stable.?diffusion|flux|imagen|ideogram|recraft|sora|runway|pika|luma|kling|hailuo|veo|gen-?[12]|text.to.image|text.to.video|t2i|t2v|image.gen|video.gen|\bvideo\b|\bimage\b/;
 
 /** Order of reasoning levels for comparison: none < low < medium < high < max. */
 const REASONING_RANK: Record<string, number> = {
@@ -349,20 +357,37 @@ function effectiveReasoningMinLevel(overlay: Overlay, providerId: string): "low"
   return per?.reasoningMinLevel ?? overlay.reasoningMinLevel;
 }
 
-/** D15: true when the entry is solely an image/video generator (no text chat).
+/** Effective minContextWindow for a provider: per-provider override wins over global. */
+function effectiveMinContextWindow(overlay: Overlay, providerId: string): number | undefined {
+  const per = overlay.providers?.[providerId];
+  return per?.minContextWindow ?? overlay.minContextWindow;
+}
+
+/** D15/D17: true when the entry is NOT a general text-chat model.
  * When the adapter reports output modality, it is the deciding signal:
- * image/video output without text => generation-only => hidden; text output
- * present => the model can chat => kept (id hints never override reported
- * modality). Without modality, fall back to model-id hints. */
-export function isImageVideoOnly(entry: ProviderModelEntry): boolean {
+ * any non-chat modality (image/video/audio/embedding/moderation/rerank)
+ * without "text" => not a chat model => hidden; text output present =>
+ * the model can chat => kept (id hints never override reported modality).
+ * Without modality, fall back to model-id hints. */
+export function isNonChatOnly(entry: ProviderModelEntry): boolean {
   const flags = entry.flags ?? {};
   const output = flags.output as string[] | undefined;
   if (Array.isArray(output) && output.length > 0) {
-    const gen = output.some((m) => m === "image" || m === "video");
-    return gen && !output.includes("text");
+    const hasText = output.includes("text");
+    const hasNonChat = output.some((m) => NON_CHAT_MODALITIES.has(m));
+    if (hasNonChat && !hasText) return true;
+    // Has text (with or without other modalities) => can chat.
+    if (hasText) return false;
+    // Only non-listed modalities and no text => conservative: hide.
+    return true;
   }
   // id-based fallback for catalogs that do not report output modality
-  return IMAGE_VIDEO_ID_HINTS.test(entry.id.toLowerCase());
+  return GENERATION_ONLY_ID_HINTS.test(entry.id.toLowerCase());
+}
+
+/** Backward-compatible alias: image/video-only models are a subset of non-chat. */
+export function isImageVideoOnly(entry: ProviderModelEntry): boolean {
+  return isNonChatOnly(entry);
 }
 
 // ---------------------------------------------------------------- sync (D8 section 4.1, 4.2)
@@ -384,6 +409,8 @@ export class Engine {
   readonly overlay: Overlay;
   readonly adapters: AdapterMap;
   private throttle?: Throttle;
+  /** B-channel models from vendors with no registered provider (dropped by design). */
+  unmappedBChannelModels = 0;
 
   constructor(profiles: Profile[], snapshot: CatalogSnapshot | undefined, overlay: Overlay, adapters: AdapterMap) {
     this.profilesForLookup = profiles;
@@ -443,6 +470,10 @@ export class Engine {
     }
   }
 
+  setUnmappedBChannelModels(count: number): void {
+    this.unmappedBChannelModels = count;
+  }
+
   private providerEnabled(profile: Profile): boolean {
     if (!this.overlay.enabled) return false;
     const per = this.overlay.providers?.[profile.id];
@@ -452,10 +483,12 @@ export class Engine {
   }
 
   /** D1: what refreshModels serves — in-memory cache, NO network.
-   *  Image/video-generation-only models are filtered out unless the overlay
-   *  opts into showing them (D15). Models below reasoningMinLevel are
-   *  filtered out when the overlay sets it (D16). The full list stays in
-   *  the snapshot. */
+   *  Non-chat models (image/video/audio/embedding/moderation/rerank-only)
+   *  are filtered out unless the overlay opts into showing them (D15/D17).
+   *  Models below reasoningMinLevel are filtered out when the overlay sets it (D16);
+   *  models with an UNKNOWN reasoning level are NOT hidden (the provider simply
+   *  did not report one). Models below minContextWindow are filtered out when set (D17).
+   *  The full list stays in the snapshot. */
   modelsFor(providerId: string): ProviderModelEntry[] {
     // Extra guard: if the provider is disabled in the overlay, never serve
     // its models even if Pi still holds a stale registration or snapshot.
@@ -464,18 +497,26 @@ export class Engine {
 
     let all = this.snapshot.providers[providerId] ?? [];
     if (this.overlay.showImageVideoModels) {
-      // keep all, but still apply reasoning filter below
+      // keep all, but still apply other filters below
     } else {
-      all = all.filter((e) => !isImageVideoOnly(e));
+      all = all.filter((e) => !isNonChatOnly(e));
     }
     const minLevel = effectiveReasoningMinLevel(this.overlay, providerId);
     if (minLevel) {
       const minRank = REASONING_RANK[minLevel];
       all = all.filter((e) => {
         const r = e.reasoning?.level;
-        if (!r) return false; // unknown level -> hidden when filter is active
+        if (!r) return true; // unknown level -> not hidden (provider silent)
         const rank = REASONING_RANK[r];
         return rank !== undefined && rank >= minRank;
+      });
+    }
+    const minCtx = effectiveMinContextWindow(this.overlay, providerId);
+    if (minCtx !== undefined) {
+      all = all.filter((e) => {
+        const cw = e.contextWindow;
+        if (cw === null || cw === undefined) return true; // unknown -> not hidden
+        return cw >= minCtx;
       });
     }
     return all;
@@ -648,18 +689,24 @@ export class Engine {
       let line = `${p.providerId}: tiers=${p.tiers.join("+")} models=${n} last=${age}${stale} ${p.source}`;
       if (!this.overlay.showImageVideoModels) {
         const all = this.snapshot.providers[p.providerId] ?? [];
-        const hidden = all.filter((e) => isImageVideoOnly(e)).length;
-        if (hidden > 0) line += ` [${hidden} image/video hidden]`;
-        const reasoningModels = all.filter((e) => e.reasoning?.level);
-        if (reasoningModels.length > 0) {
-          const byLevel: Record<string, number> = {};
-          for (const e of reasoningModels) {
-            const lvl = e.reasoning!.level!;
-            byLevel[lvl] = (byLevel[lvl] ?? 0) + 1;
-          }
-          const detail = Object.entries(byLevel).map(([l, c]) => `${l}: ${c}`).join(", ");
-          line += ` [reasoning: ${reasoningModels.length} (${detail})]`;
+        const hidden = all.filter((e) => isNonChatOnly(e)).length;
+        if (hidden > 0) line += ` [${hidden} non-chat hidden]`;
+      }
+      // D16: reasoning counts are always shown (independent of images setting).
+      const allModels = this.snapshot.providers[p.providerId] ?? [];
+      const reasoningModels = allModels.filter((e) => e.reasoning?.level);
+      if (reasoningModels.length > 0) {
+        const byLevel: Record<string, number> = {};
+        for (const e of reasoningModels) {
+          const lvl = e.reasoning!.level!;
+          byLevel[lvl] = (byLevel[lvl] ?? 0) + 1;
         }
+        const detail = Object.entries(byLevel).map(([l, c]) => `${l}: ${c}`).join(", ");
+        line += ` [reasoning: ${reasoningModels.length} (${detail})]`;
+      }
+      // Bearer-auth provider without a configured API key: serve 0 models.
+      if (p.catalog?.auth === "bearer" && p.credential?.env && !process.env[p.credential.env]) {
+        line += ` [no API key: set ${p.credential.env}]`;
       }
       if (p.c1Pending) line += " [C1 pending: tier unverified]";
       lines.push(line);
@@ -683,6 +730,11 @@ export class Engine {
       if (known.has(id)) continue;
       const age = ch.at ? `${Math.round((Date.now() - Date.parse(ch.at)) / 60_000)}m` : "never";
       lines.push(`${id}: B-source mirror ok=${ch.ok} models=${ch.models} last=${age} [81][82]`);
+    }
+    // B-channel vendors without a registered provider are dropped by design
+    // (B_CHANNEL_VENDOR_MAP is closed-world). Surface the dropped count.
+    if (this.unmappedBChannelModels > 0) {
+      lines.push(`b-channel: ${this.unmappedBChannelModels} models dropped (no registered provider for their vendor) [80][81][82]`);
     }
     return lines;
   }

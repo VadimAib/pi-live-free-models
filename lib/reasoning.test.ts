@@ -108,15 +108,15 @@ describe("toProviderModel maxTokens fallback", () => {
     assert.strictEqual(entry.flags?.maxTokensEstimated, undefined);
   });
 
-  it("maxTokens=0 falls back to 8192 (not zero)", () => {
+  it("maxTokens=0 falls back to 32768 (not zero)", () => {
     const entry = toProviderModel({ id: "m2", name: "M2", maxTokens: 0 }, baseProfile);
-    assert.strictEqual(entry.maxTokens, 8192);
+    assert.strictEqual(entry.maxTokens, 32768);
     assert.strictEqual(entry.flags?.maxTokensEstimated, true);
   });
 
-  it("maxTokens=undefined falls back to 8192", () => {
+  it("maxTokens=undefined falls back to 32768", () => {
     const entry = toProviderModel({ id: "m3", name: "M3" }, baseProfile);
-    assert.strictEqual(entry.maxTokens, 8192);
+    assert.strictEqual(entry.maxTokens, 32768);
     assert.strictEqual(entry.flags?.maxTokensEstimated, true);
   });
 
@@ -297,21 +297,23 @@ describe("modelsFor reasoningMinLevel filter", () => {
     assert.strictEqual(models.length, entries.length);
   });
 
-  it("filters by min level: medium", () => {
+  it("filters by min level: medium (unknown level NOT hidden)", () => {
     const eng = makeEngine({ schemaVersion: 1, enabled: true, reasoningMinLevel: "medium" });
     const models = eng.modelsFor("free-test");
     const ids = models.map((m) => m.id).sort();
-    assert.deepStrictEqual(ids, ["m-high", "m-max", "m-medium"]);
+    // known levels below medium are hidden; unknown-level models are kept
+    assert.deepStrictEqual(ids, ["m-high", "m-max", "m-medium", "m-no-reasoning", "m-unknown"]);
   });
 
-  it("filters by min level: high", () => {
+  it("filters by min level: high (unknown level NOT hidden)", () => {
     const eng = makeEngine({ schemaVersion: 1, enabled: true, reasoningMinLevel: "high" });
     const models = eng.modelsFor("free-test");
     const ids = models.map((m) => m.id).sort();
-    assert.deepStrictEqual(ids, ["m-high", "m-max"]);
+    // known levels below high are hidden; unknown-level models are kept
+    assert.deepStrictEqual(ids, ["m-high", "m-max", "m-no-reasoning", "m-unknown"]);
   });
 
-  it("per-provider override wins over global", () => {
+  it("per-provider override wins over global (unknown level NOT hidden)", () => {
     const eng = makeEngine({
       schemaVersion: 1,
       enabled: true,
@@ -320,16 +322,17 @@ describe("modelsFor reasoningMinLevel filter", () => {
     });
     const models = eng.modelsFor("free-test");
     const ids = models.map((m) => m.id).sort();
-    assert.deepStrictEqual(ids, ["m-high", "m-max"]);
+    assert.deepStrictEqual(ids, ["m-high", "m-max", "m-no-reasoning", "m-unknown"]);
   });
 
-  it("unknown level is hidden when filter is active", () => {
+  it("unknown level is NOT hidden when filter is active", () => {
     const eng = makeEngine({ schemaVersion: 1, enabled: true, reasoningMinLevel: "low" });
     const models = eng.modelsFor("free-test");
     const ids = models.map((m) => m.id);
-    assert.ok(!ids.includes("m-unknown"));
-    assert.ok(!ids.includes("m-no-reasoning"));
+    // "none" is below "low" -> hidden; unknown-level models are kept
     assert.ok(!ids.includes("m-none"));
+    assert.ok(ids.includes("m-unknown"));
+    assert.ok(ids.includes("m-no-reasoning"));
   });
 });
 

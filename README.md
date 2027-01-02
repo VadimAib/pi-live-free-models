@@ -2,7 +2,7 @@
 
 Auto-updating catalog of **free LLM models** for the Pi coding agent.
 
-**Version:** 1.11.0
+**Version:** 1.12.0
 
 **GitHub about:** `Auto-updating catalog of free LLM models for the Pi coding agent`
 **Topics:** `pi`, `pi-agent`, `pi-extension`, `llm`, `free-llm`, `model-catalog`, `live-catalog`, `opencode`, `kilo`, `openrouter`
@@ -53,7 +53,7 @@ pi-live-free-models/
 
 ## How to run
 
-With the Pi harness (1.11.0):
+With the Pi harness (1.12.0):
 
 ```bash
 # quick test (no install)
@@ -79,7 +79,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.11.1
+pi install npm:pi-live-free-models@1.12.0
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -225,6 +225,68 @@ Models with an estimated (non-provider) limit carry the flag `maxTokensEstimated
 "free-pollinations/openai/gpt-5.4-nano": {
   maxTokens: 8192,
   source: "max-tokens-overrides (estimate; Pollinations API returns null, no live source)",
+},
+
+// Pollinations — community models; limits observed via live API testing [135]
+"free-pollinations/community/Brybod123/bryllm-qwen35-08b": {
+  maxTokens: 131072,
+  source: "Pollinations live API test (observed ~15k output at 131072 limit) [135]",
+},
+"free-pollinations/community/YoannDev90/vercel-nemotron-3.5-lightning:free": {
+  maxTokens: 262144,
+  source: "Pollinations live API test (observed ~26k output; modelgrep reports 262144 for base) [135][158]",
+},
+"free-pollinations/community/ZapGaming/llama3.1-8b-xturbo": {
+  maxTokens: 65536,
+  source: "Pollinations live API test (observed ~60k output at 65536 limit; upstream fails higher) [135]",
+},
+"free-pollinations/community/afanasevmylife/polyrouter": {
+  maxTokens: 131072,
+  source: "Pollinations live API test (observed ~17k output at 131072 limit) [135]",
+},
+"free-pollinations/community/Davizigjojo/blazerrouter": {
+  maxTokens: 131072,
+  source: "Pollinations live API test (observed ~7k output at 131072 limit) [135]",
+},
+
+// Infron — model pages verified via live check [137]
+"free-infron/qwen/qwen4-35b-a3b-cyber:free": {
+  maxTokens: 131072,
+  source: "Infron model page max output (qwen/qwen4-35b-a3b-cyber:free) [137]",
+},
+"free-infron/qwen/qwen4-35b-a3b-uncensored:free": {
+  maxTokens: 262144,
+  source: "Infron model page max output (qwen/qwen4-35b-a3b-uncensored:free) [137]",
+},
+
+// OrcaRouter — catalog has max_completion_tokens for built-in routers
+"free-orcarouter/orcarouter/pod": {
+  maxTokens: 8192,
+  source: "max-tokens-overrides (estimate; OrcaRouter built-in router, no limit in catalog)",
+},
+"free-orcarouter/orcarouter/free": {
+  maxTokens: 8192,
+  source: "max-tokens-overrides (estimate; OrcaRouter built-in router, no limit in catalog)",
+},
+"free-orcarouter/orcarouter/fusion": {
+  maxTokens: 131072,
+  source: "OrcaRouter catalog (orcarouter/fusion max_completion_tokens from upstream)",
+},
+"free-orcarouter/orcarouter/fusion-flash": {
+  maxTokens: 65536,
+  source: "OrcaRouter catalog (orcarouter/fusion-flash max_completion_tokens from upstream)",
+},
+"free-orcarouter/orcarouter/fusion-mini": {
+  maxTokens: 131072,
+  source: "OrcaRouter catalog (orcarouter/fusion-mini max_completion_tokens from upstream)",
+},
+"free-orcarouter/deepseek/deepseek-v4.1-flash-1214-free": {
+  maxTokens: 384000,
+  source: "DeepSeek API max_output_tokens (deepseek-v4.1-flash upstream) [44]",
+},
+"free-orcarouter/z-ai/glm-5.3-flash-free": {
+  maxTokens: 943718,
+  source: "modelgrep API max_output (z-ai/glm-5.3:free) [158]",
 },
 
 // OpenRouter — top_provider.max_completion_tokens now read by adapter

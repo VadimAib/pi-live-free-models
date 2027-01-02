@@ -4,6 +4,7 @@
   "name": "OrcaRouter",
   "role": "register",
   "tiers": ["G0"],
+  "optIn": true,
   "c1Pending": true,
   "api": "openai-completions",
   "baseUrl": "https://api.orcarouter.ai/v1",

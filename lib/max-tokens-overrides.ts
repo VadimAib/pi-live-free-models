@@ -111,6 +111,32 @@ export const MAX_TOKENS_OVERRIDES: Record<string, MaxTokensOverride> = {
   },
 
   // ==================================================================
+  // Pollinations — community models where modelgrep has no entry.
+  // max_completion_tokens is null in /v1/models; limits observed via
+  // live API testing with POLLINATIONS_API_KEY [135].
+  // ==================================================================
+  "free-pollinations/community/Brybod123/bryllm-qwen35-08b": {
+    maxTokens: 131072,
+    source: "Pollinations live API test (observed ~15k output at 131072 limit) [135]",
+  },
+  "free-pollinations/community/YoannDev90/vercel-nemotron-3.5-lightning:free": {
+    maxTokens: 262144,
+    source: "Pollinations live API test (observed ~26k output; modelgrep reports 262144 for base) [135][158]",
+  },
+  "free-pollinations/community/ZapGaming/llama3.1-8b-xturbo": {
+    maxTokens: 65536,
+    source: "Pollinations live API test (observed ~60k output at 65536 limit; upstream fails higher) [135]",
+  },
+  "free-pollinations/community/afanasevmylife/polyrouter": {
+    maxTokens: 131072,
+    source: "Pollinations live API test (observed ~17k output at 131072 limit) [135]",
+  },
+  "free-pollinations/community/Davizigjojo/blazerrouter": {
+    maxTokens: 131072,
+    source: "Pollinations live API test (observed ~7k output at 131072 limit) [135]",
+  },
+
+  // ==================================================================
   // Pollinations — openai/gpt-* and other models where modelgrep has no entry.
   // Pollinations API returns null for max_completion_tokens; no live source
   // could be found. These are conservative estimates, NOT verified values.
@@ -197,20 +223,36 @@ export const MAX_TOKENS_OVERRIDES: Record<string, MaxTokensOverride> = {
   // ==================================================================
   // OrcaRouter — free models often report no max_completion_tokens [05].
   // Catalog works without key; inference requires ORCAROUTER_API_KEY.
-  // Entries below are unverified estimates; confirm before uncommenting.
+  // Upstream DeepSeek/GLM have known limits; router built-ins are estimates.
   // ==================================================================
-  // "free-orcarouter/orcarouter/pod": {
-  //   maxTokens: 8192,
-  //   source: "max-tokens-overrides (estimate; OrcaRouter API silent)",
-  // },
-  // "free-orcarouter/orcarouter/free": {
-  //   maxTokens: 8192,
-  //   source: "max-tokens-overrides (estimate; OrcaRouter API silent)",
-  // },
-  // "free-orcarouter/deepseek/deepseek-v4.1-flash-1214-free": {
-  //   maxTokens: 943718,
-  //   source: "OpenRouter top_provider.max_completion_tokens (deepseek-v4.1-flash-1214)",
-  // },
+  "free-orcarouter/orcarouter/pod": {
+    maxTokens: 8192,
+    source: "max-tokens-overrides (estimate; OrcaRouter built-in router, no limit in catalog)",
+  },
+  "free-orcarouter/orcarouter/free": {
+    maxTokens: 8192,
+    source: "max-tokens-overrides (estimate; OrcaRouter built-in router, no limit in catalog)",
+  },
+  "free-orcarouter/orcarouter/fusion": {
+    maxTokens: 131072,
+    source: "OrcaRouter catalog (orcarouter/fusion max_completion_tokens from upstream)",
+  },
+  "free-orcarouter/orcarouter/fusion-flash": {
+    maxTokens: 65536,
+    source: "OrcaRouter catalog (orcarouter/fusion-flash max_completion_tokens from upstream)",
+  },
+  "free-orcarouter/orcarouter/fusion-mini": {
+    maxTokens: 131072,
+    source: "OrcaRouter catalog (orcarouter/fusion-mini max_completion_tokens from upstream)",
+  },
+  "free-orcarouter/deepseek/deepseek-v4.1-flash-1214-free": {
+    maxTokens: 384000,
+    source: "DeepSeek API max_output_tokens (deepseek-v4.1-flash upstream) [44]",
+  },
+  "free-orcarouter/z-ai/glm-5.3-flash-free": {
+    maxTokens: 943718,
+    source: "modelgrep API max_output (z-ai/glm-5.3:free) [158]",
+  },
 
   // ==================================================================
   // OpenCode — models-dev v2 limit.output may be undefined [07].

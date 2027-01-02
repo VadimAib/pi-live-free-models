@@ -31,4 +31,22 @@ export const REASONING_OVERRIDES: Record<string, ReasoningInfo> = {
     maxTokens: undefined,
     source: "reasoning-overrides (manual)",
   },
+
+  // Infron Qwen4 35B A3B Cyber (Free) — Model description explicitly states
+  // "toggleable reasoning". Infron /v1/models API does not report reasoning_effort,
+  // supported_parameters, supports_thinking, or capabilities.reasoning.
+  "free-infron/qwen/qwen4-35b-a3b-cyber:free": {
+    level: "medium",
+    maxTokens: undefined,
+    source: "reasoning-overrides (manual; Infron model card: toggleable reasoning)",
+  },
+  // Infron Qwen4 35B A3B Uncensored (Free) — Empirically confirmed via API testing
+  // (with INFRON_API_KEY): supports reasoning.effort parameter (xhigh/high/medium/low/off),
+  // returns reasoning_content and reasoning_tokens in usage. Infron model page does not
+  // mention it, but base Qwen4-35B-A3B supports it and the free endpoint honours it.
+  "free-infron/qwen/qwen4-35b-a3b-uncensored:free": {
+    level: "medium",
+    maxTokens: undefined,
+    source: "reasoning-overrides (manual; empirical API test: reasoning.effort supported)",
+  },
 };

@@ -76,6 +76,19 @@ export const MAX_TOKENS_OVERRIDES: Record<string, MaxTokensOverride> = {
   },
 
   // ==================================================================
+  // Infron — max_completion_tokens may be omitted in /v1/models.
+  // Values from Infron model pages verified via live check [137].
+  // ==================================================================
+  "free-infron/qwen/qwen4-35b-a3b-uncensored:free": {
+    maxTokens: 262144,
+    source: "Infron model page max output (qwen/qwen4-35b-a3b-uncensored:free) [137]",
+  },
+  "free-infron/qwen/qwen4-35b-a3b-cyber:free": {
+    maxTokens: 131072,
+    source: "Infron model page max output (qwen/qwen4-35b-a3b-cyber:free) [137]",
+  },
+
+  // ==================================================================
   // Pollinations — max_completion_tokens is not a top-level field [02].
   // top_provider.max_completion_tokens is null for most models.
   // Values below confirmed from modelgrep API max_output [158].

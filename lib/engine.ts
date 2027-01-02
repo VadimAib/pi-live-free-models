@@ -825,8 +825,8 @@ export async function syncBChannel(
       const entry = toProviderModel({
         id: String(m.id ?? m.model),
         name: String(m.name ?? m.id ?? m.model),
-        contextWindow: typeof m.contextWindow === "number" ? m.contextWindow : typeof m.context === "number" ? m.context : undefined,
-        maxTokens: typeof m.maxTokens === "number" ? m.maxTokens : undefined,
+        contextWindow: typeof m.contextWindow === "number" ? m.contextWindow : typeof m.context === "number" ? m.context : typeof m.context_length === "number" ? m.context_length : undefined,
+        maxTokens: typeof m.maxTokens === "number" ? m.maxTokens : typeof m.max_output === "number" ? m.max_output : undefined,
         reasoning: (() => {
           const effort = safeReasoningLevel(m.reasoning_effort ?? m.reasoning);
           if (effort) return { level: effort, maxTokens: undefined, source: "reasoning_effort" };

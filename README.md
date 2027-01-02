@@ -79,7 +79,7 @@ pi install ./pi-live-free-models
 pi install git:github.com/<you>/pi-live-free-models@main
 
 # from npm (after publishing to the registry) [98]
-pi install npm:pi-live-free-models@1.11.0
+pi install npm:pi-live-free-models@1.11.1
 
 pi list               # show configured packages
 pi remove <source>    # remove a package
@@ -154,6 +154,13 @@ Reasoning levels are defined **only from direct provider signals** — never gue
 | Nothing reported | field absent (`undefined`) | data not available — not "confirmed no reasoning" |
 
 Some models are confirmed by developers to support thinking even when the provider API is silent (listed in `lib/reasoning-overrides.ts`). These appear with `{ level: "medium", source: "reasoning-overrides (manual)" }`.
+
+Current reasoning overrides include:
+
+- **NVIDIA Nemotron 3.5 Super VL** (Kilo, Cline, NIM) — NVIDIA Model Card confirms configurable reasoning via `enable_thinking=True/False`.
+- **DeepSeek deepseek-reasoner** — DeepSeek-R1 confirmed reasoning model.
+- **Infron Qwen4 35B A3B Cyber (Free)** — Infron model page explicitly states "toggleable reasoning".
+- **Infron Qwen4 35B A3B Uncensored (Free)** — Empirically confirmed via API test with `INFRON_API_KEY`: supports `reasoning.effort` parameter (xhigh/high/medium/low/off), returns `reasoning_content` and `reasoning_tokens` in usage.
 
 Overlay `reasoningMinLevel` (`"low" | "medium" | "high" | "max"`) hides models **below** that level from `/model`. Models with an **unknown** reasoning level (provider did not report one) are **not** hidden — they are served as-is. Per-provider override via `overlay.providers[].reasoningMinLevel`.
 
